@@ -66,4 +66,5 @@ export const fr: Record<MessageKey, string> = {
   'json.error.not-a-schedule': "Ce fichier n'est pas un planning timespan.",
   'json.error.unsupported-version':
     'Ce fichier a été créé par une version plus récente de timespan et ne peut pas être ouvert.',
+  'json.error.too-large': 'Le fichier est trop volumineux (max 5 Mo).',
 }

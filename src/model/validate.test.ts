@@ -124,3 +124,45 @@ test('duplicate ids across collections do not drop valid items', () => {
   expect(r.phases[0]?.tasks.map((t) => t.id)).toEqual(['a'])
   expect(r.milestones.map((m) => m.id)).toEqual(['a'])
 })
+
+describe('parseScheduleJson sanitizing', () => {
+  const base = () => JSON.parse(JSON.stringify(sampleSchedule('en')))
+  const parse = (o: unknown) => {
+    const r = parseScheduleJson(JSON.stringify(o))
+    if (!r.ok) throw new Error(r.error)
+    return r.schedule
+  }
+
+  test('strips unknown props, including an own __proto__ key', () => {
+    const o = base()
+    o.phases = [
+      {
+        ...phase({ color: '#0F5BBF', extra: 1 }),
+        tasks: [{ id: 't', name: 'T', start: '2026-09-14', end: '2026-09-15', evil: true }],
+      },
+    ]
+    o.milestones = [{ id: 'm', name: 'M', date: '2026-09-14', evil: true }]
+    const text = JSON.stringify(o).replace('"extra":1', '"__proto__":{"polluted":1},"extra":1')
+    const r = parseScheduleJson(text)
+    if (!r.ok) throw new Error(r.error)
+    const p = r.schedule.phases[0]
+    expect(Object.keys(p as object).sort()).toEqual(
+      ['color', 'end', 'id', 'name', 'start', 'tasks'].sort(),
+    )
+    expect(Object.hasOwn(p as object, '__proto__')).toBe(false)
+    expect(Object.keys(p?.tasks[0] as object).sort()).toEqual(['end', 'id', 'name', 'start'])
+    expect(Object.keys(r.schedule.milestones[0] as object).sort()).toEqual(['date', 'id', 'name'])
+  })
+
+  test('invalid colors fall back to the palette, valid ones are kept', () => {
+    const o = base()
+    o.phases = [
+      phase({ id: 'a', color: 'red' }),
+      phase({ id: 'b', color: 'url(javascript:1)' }),
+      phase({ id: 'c', color: '#0f5bbf' }),
+      phase({ id: 'd', color: '#fff' }),
+    ]
+    const colors = parse(o).phases.map((p) => p.color)
+    expect(colors).toEqual([PALETTE[0], PALETTE[1], '#0F5BBF', PALETTE[3]])
+  })
+})

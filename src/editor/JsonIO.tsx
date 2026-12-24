@@ -4,7 +4,9 @@ import { t } from '../i18n/i18n'
 import { parseScheduleJson } from '../model/validate'
 import { appStore, selectActive, useStore } from '../store/store'
 
-type JsonError = 'invalid-json' | 'not-a-schedule' | 'unsupported-version'
+const MAX_BYTES = 5 * 1024 * 1024
+
+type JsonError = 'too-large' | 'invalid-json' | 'not-a-schedule' | 'unsupported-version'
 
 export default function JsonIO() {
   const locale = useStore((s) => selectActive(s).locale)
@@ -22,6 +24,10 @@ export default function JsonIO() {
     input.value = ''
     if (!file) return
     setError(null)
+    if (file.size > MAX_BYTES) {
+      setError('too-large')
+      return
+    }
     let text: string
     try {
       text = await file.text()

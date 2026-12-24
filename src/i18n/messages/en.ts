@@ -64,6 +64,7 @@ export const en = {
   'json.error.not-a-schedule': "This file isn't a timespan schedule.",
   'json.error.unsupported-version':
     "This file was made by a newer version of timespan and can't be opened.",
+  'json.error.too-large': 'File is too large (max 5 MB).',
 } as const
 
 export type MessageKey = keyof typeof en

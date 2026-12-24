@@ -66,4 +66,5 @@ export const es: Record<MessageKey, string> = {
   'json.error.not-a-schedule': 'Este archivo no es un cronograma de timespan.',
   'json.error.unsupported-version':
     'Este archivo fue creado por una versión más reciente de timespan y no se puede abrir.',
+  'json.error.too-large': 'El archivo es demasiado grande (máx. 5 MB).',
 }

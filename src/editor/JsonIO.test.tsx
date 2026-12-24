@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach } from 'vitest'
+import { beforeEach, vi } from 'vitest'
 import { appStore, freshData, selectActive } from '../store/store'
 import JsonIO from './JsonIO'
 
@@ -57,4 +57,27 @@ test('an unsupported version shows the version alert, cleared by a later success
 test('the download button is labelled', () => {
   render(<JsonIO />)
   expect(screen.getByRole('button', { name: 'Download JSON' })).toBeInTheDocument()
+})
+
+test('a file whose text() rejects shows the invalid-json alert', async () => {
+  render(<JsonIO />)
+  const before = count()
+  const file = new File(['{}'], 'in.json', { type: 'application/json' })
+  Object.defineProperty(file, 'text', { value: () => Promise.reject(new Error('read failed')) })
+  await userEvent.upload(screen.getByLabelText('Open JSON'), file)
+  expect(await screen.findByRole('alert')).toHaveTextContent("isn't valid JSON")
+  expect(count()).toBe(before)
+})
+
+test('a file over 5 MB is rejected without being read', async () => {
+  render(<JsonIO />)
+  const before = count()
+  const file = new File(['{}'], 'big.json', { type: 'application/json' })
+  const text = vi.fn(() => Promise.resolve('{}'))
+  Object.defineProperty(file, 'size', { value: 5 * 1024 * 1024 + 1 })
+  Object.defineProperty(file, 'text', { value: text })
+  await userEvent.upload(screen.getByLabelText('Open JSON'), file)
+  expect(await screen.findByRole('alert')).toHaveTextContent('too large')
+  expect(text).not.toHaveBeenCalled()
+  expect(count()).toBe(before)
 })

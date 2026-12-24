@@ -66,4 +66,5 @@ export const ptBR: Record<MessageKey, string> = {
   'json.error.not-a-schedule': 'Este arquivo não é um cronograma do timespan.',
   'json.error.unsupported-version':
     'Este arquivo foi criado por uma versão mais nova do timespan e não pode ser aberto.',
+  'json.error.too-large': 'O arquivo é grande demais (máx. 5 MB).',
 }

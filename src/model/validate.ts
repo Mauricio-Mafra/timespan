@@ -1,4 +1,5 @@
 import { parseDay } from './dates'
+import { PALETTE } from './palette'
 import type { Milestone, Phase, Schedule, Task } from './types'
 
 export type IssueCode = 'missing-name' | 'missing-date' | 'end-before-start' | 'task-outside-phase'
@@ -113,6 +114,28 @@ export function isSchedule(v: unknown): v is Schedule {
   )
 }
 
+const HEX6 = /^#[0-9a-f]{6}$/i
+
+function pickTask(t: Task): Task {
+  return { id: t.id, name: t.name, start: t.start, end: t.end }
+}
+
+function pickPhase(p: Phase, index: number): Phase {
+  return {
+    id: p.id,
+    name: p.name,
+    start: p.start,
+    end: p.end,
+    color: HEX6.test(p.color) ? p.color.toUpperCase() : (PALETTE[index % PALETTE.length] as string),
+    tasks: p.tasks.map(pickTask),
+  }
+}
+
+function pickMilestone(m: Milestone): Milestone {
+  return { id: m.id, name: m.name, date: m.date }
+}
+
+// Rebuilds the schedule from declared fields only: foreign files never smuggle extra props in.
 function pickSchedule(v: Schedule): Schedule {
   return {
     version: 1,
@@ -120,8 +143,8 @@ function pickSchedule(v: Schedule): Schedule {
     title: v.title,
     locale: v.locale,
     weekStartsOn: v.weekStartsOn,
-    phases: v.phases,
-    milestones: v.milestones,
+    phases: v.phases.map(pickPhase),
+    milestones: v.milestones.map(pickMilestone),
     updatedAt: v.updatedAt,
   }
 }
