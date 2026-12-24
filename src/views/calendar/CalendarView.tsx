@@ -2,6 +2,8 @@ import { type Ref, useId } from 'react'
 import { t } from '../../i18n/i18n'
 import { textColorFor } from '../../model/palette'
 import type { Schedule } from '../../model/types'
+import { Diamond } from '../shared/Diamond'
+import { BORDER, FONT, INK, MARGIN, MUTED, NAVY, TITLE_BAND, W } from '../shared/theme'
 import { type CalendarDay, computeCalendar, type LegendEntry } from './layout'
 import {
   LEGEND_LABEL_SIZE,
@@ -11,14 +13,8 @@ import {
   truncateToWidth,
 } from './textMetrics'
 
-const W = 1123
-const MARGIN = 24
 const GUTTER = 16
 const COLS = 4
-const NAVY = '#1B365D'
-const MUTED = '#5B6B82'
-const BORDER = '#EEF2F7'
-const INK = '#1A1A1A'
 const CARD_W = (W - 2 * MARGIN - (COLS - 1) * GUTTER) / COLS
 const HEADER_H = 36
 const WEEKDAY_H = 28
@@ -28,34 +24,6 @@ const PITCH_X = (CARD_W - 2 * PAD) / 7
 const TILE_W = PITCH_X - GAP
 const TILE_H = 30
 const PITCH_Y = TILE_H + GAP
-const TITLE_BAND = 40
-
-export const FONT = "Inter, 'Segoe UI', Arial, sans-serif"
-
-function Diamond({
-  cx,
-  cy,
-  r,
-  fill,
-  stroke,
-}: {
-  cx: number
-  cy: number
-  r: number
-  fill: string
-  stroke?: string
-}) {
-  return (
-    <path
-      data-milestone=""
-      d={`M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z`}
-      fill={fill}
-      stroke={stroke}
-      strokeWidth={stroke ? 1.5 : undefined}
-      strokeLinejoin="round"
-    />
-  )
-}
 
 function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid: string }) {
   const colors = day.phaseColors
