@@ -60,4 +60,10 @@ export const fr: Record<MessageKey, string> = {
   'export.pngLabel': 'Exporter en PNG',
   'export.pdfLabel': 'Exporter en PDF',
   'export.error': "Échec de l'export. Réessayez.",
+  'json.download': 'Télécharger le JSON',
+  'json.open': 'Ouvrir un JSON',
+  'json.error.invalid-json': "Ce fichier n'est pas un JSON valide.",
+  'json.error.not-a-schedule': "Ce fichier n'est pas un planning timespan.",
+  'json.error.unsupported-version':
+    'Ce fichier a été créé par une version plus récente de timespan et ne peut pas être ouvert.',
 }

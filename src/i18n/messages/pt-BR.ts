@@ -60,4 +60,10 @@ export const ptBR: Record<MessageKey, string> = {
   'export.pngLabel': 'Exportar como PNG',
   'export.pdfLabel': 'Exportar como PDF',
   'export.error': 'Falha na exportação. Tente novamente.',
+  'json.download': 'Baixar JSON',
+  'json.open': 'Abrir JSON',
+  'json.error.invalid-json': 'Este arquivo não é um JSON válido.',
+  'json.error.not-a-schedule': 'Este arquivo não é um cronograma do timespan.',
+  'json.error.unsupported-version':
+    'Este arquivo foi criado por uma versão mais nova do timespan e não pode ser aberto.',
 }

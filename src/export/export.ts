@@ -1,12 +1,16 @@
 import type { jsPDF } from 'jspdf'
 import { fontData, fontFaceCss } from './fonts'
 
-export type ExportView = 'calendar' | 'gantt'
+export type ExportView = 'calendar' | 'gantt' | 'schedule'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const SLUG_MAX = 80
 
-export function exportFilename(title: string, view: ExportView, ext: 'png' | 'pdf'): string {
+export function exportFilename(
+  title: string,
+  view: ExportView,
+  ext: 'png' | 'pdf' | 'json',
+): string {
   const slug = title
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
