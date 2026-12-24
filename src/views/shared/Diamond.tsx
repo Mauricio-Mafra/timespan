@@ -4,12 +4,14 @@ export function Diamond({
   r,
   fill,
   stroke,
+  title,
 }: {
   cx: number
   cy: number
   r: number
   fill: string
   stroke?: string
+  title?: string
 }) {
   return (
     <path
@@ -19,6 +21,8 @@ export function Diamond({
       stroke={stroke}
       strokeWidth={stroke ? 1.5 : undefined}
       strokeLinejoin="round"
-    />
+    >
+      {title && <title>{title}</title>}
+    </path>
   )
 }
