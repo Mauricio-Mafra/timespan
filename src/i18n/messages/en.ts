@@ -7,6 +7,21 @@ export const en = {
   'issue.missing-date': 'Date is missing or invalid',
   'issue.end-before-start': 'The end date is before the start date',
   'issue.task-outside-phase': "This task falls outside its phase's dates",
+  'editor.label': 'Editor',
+  'preview.label': 'Preview',
+  'settings.title': 'Schedule settings',
+  'settings.titleField': 'Title',
+  'settings.locale': 'Language',
+  'settings.weekStart': 'Week starts on',
+  'settings.monday': 'Monday',
+  'settings.sunday': 'Sunday',
+  'schedules.label': 'Schedules',
+  'schedules.create': 'New schedule',
+  'schedules.duplicate': 'Duplicate',
+  'schedules.delete': 'Delete',
+  'schedules.switch': 'Switch to {name}',
+  'schedules.untitled': 'Untitled',
+  'schedules.confirmDelete': 'Delete the schedule "{name}"? This cannot be undone.',
 } as const
 
 export type MessageKey = keyof typeof en

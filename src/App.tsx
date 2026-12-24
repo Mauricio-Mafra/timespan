@@ -1,3 +1,25 @@
+import ScheduleList from './editor/ScheduleList'
+import ScheduleSettings from './editor/ScheduleSettings'
+import { t } from './i18n/i18n'
+import { selectActive, useStore } from './store/store'
+
 export default function App() {
-  return <h1>timespan</h1>
+  const locale = useStore((s) => selectActive(s).locale)
+  return (
+    <div className="app">
+      <header className="app-header">
+        <h1>{t(locale, 'app.title')}</h1>
+      </header>
+      <main className="panes">
+        <section className="pane pane-editor" aria-label={t(locale, 'editor.label')}>
+          <ScheduleList />
+          <ScheduleSettings />
+        </section>
+        <section className="pane pane-preview" aria-label={t(locale, 'preview.label')}>
+          {/* Replaced by <PreviewPane /> in Task 4.3 */}
+          <div className="preview-placeholder" />
+        </section>
+      </main>
+    </div>
+  )
 }
