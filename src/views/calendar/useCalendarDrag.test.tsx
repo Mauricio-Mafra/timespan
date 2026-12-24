@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react'
+import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schedule } from '../../model/types'
 import { appStore, freshData, selectActive, selectLocale, useStore } from '../../store/store'
@@ -27,6 +28,7 @@ function Harness() {
 const mouse = { pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }
 let container: HTMLElement
 let svg: Element
+let commits = 0
 
 function tile(date: string): Element {
   const el = container.querySelector(`[data-date="${date}"]`)
@@ -58,7 +60,12 @@ beforeEach(() => {
   appStore.getState().setLocale('en')
   const id = appStore.getState().activeId
   appStore.setState({ schedules: { [id]: seed() } })
-  const r = render(<Harness />)
+  commits = 0
+  const r = render(
+    <Profiler id="cal" onRender={() => commits++}>
+      <Harness />
+    </Profiler>,
+  )
   container = r.container
   svg = container.querySelector('svg') as Element
 })
@@ -197,6 +204,18 @@ describe('calendar drag', () => {
     up('2026-11-12')
     expect(omit()).toBe(0)
     expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('a repeated move over the same day does not re-render', () => {
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    const after = commits
+    moveTo('2026-11-12')
+    moveTo('2026-11-12')
+    moveTo(null)
+    expect(commits).toBe(after)
+    moveTo('2026-11-13')
+    expect(commits).toBe(after + 1)
   })
 
   it('touch pointers are ignored', () => {

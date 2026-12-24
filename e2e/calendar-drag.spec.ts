@@ -46,6 +46,16 @@ test('dragging the last day of Discovery two days later moves its end', async ({
   expect(await noSelection(page)).toBe('')
 })
 
+test('dragging the middle of Design three days later shifts both dates', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByTestId('calendar-svg')).toBeVisible()
+  await expect(page.getByLabel(/^Start of Design/)).toHaveValue('2026-09-26')
+  await drag(page, '2026-10-02', '2026-10-05')
+  await expect(page.getByLabel(/^Start of Design/)).toHaveValue('2026-09-29')
+  await expect(page.getByLabel(/^End of Design/)).toHaveValue('2026-10-13')
+  expect(await noSelection(page)).toBe('')
+})
+
 test('a click on a phase day changes nothing', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByTestId('calendar-svg')).toBeVisible()

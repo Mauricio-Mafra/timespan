@@ -113,7 +113,7 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
       // The button was released outside our reach (e.g. alt-tab): treat as cancel.
       if (e.buttons === 0) return set(null)
       const date = dayAt(e.clientX, e.clientY)
-      if (date)
+      if (date && date !== a.state.current)
         set({ state: { ...a.state, current: date }, moved: a.moved || date !== a.state.origin })
     },
     onPointerUp(e) {
