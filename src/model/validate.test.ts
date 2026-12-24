@@ -107,3 +107,20 @@ test('stress schedules are meaningful and valid', () => {
   expect(stressSchedules.empty.phases).toEqual([])
   expect(PALETTE).toHaveLength(8)
 })
+test('duplicate ids across collections do not drop valid items', () => {
+  const s = {
+    ...sched([
+      phase({
+        id: 'a',
+        start: '',
+        tasks: [{ id: 'b', name: 't', start: '2026-09-15', end: '2026-09-16' }],
+      }),
+      phase({ id: 'c', tasks: [{ id: 'a', name: 't', start: '2026-09-15', end: '2026-09-16' }] }),
+    ]),
+    milestones: [{ id: 'a', name: 'm', date: '2026-09-20' }],
+  }
+  const r = renderableSchedule(s)
+  expect(r.phases.map((p) => p.id)).toEqual(['c'])
+  expect(r.phases[0]?.tasks.map((t) => t.id)).toEqual(['a'])
+  expect(r.milestones.map((m) => m.id)).toEqual(['a'])
+})

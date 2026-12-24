@@ -48,20 +48,21 @@ export function validateSchedule(s: Schedule): Issue[] {
   return out
 }
 
-const dropCodes: IssueCode[] = ['missing-date', 'end-before-start']
+function rangeRenderable(item: { start: string; end: string }): boolean {
+  const s = parseDay(item.start)
+  const e = parseDay(item.end)
+  return Boolean(s && e && e.getTime() >= s.getTime())
+}
 
+// Checked per collection (not by id) so duplicate ids across phases, tasks and
+// milestones cannot make a valid item disappear.
 export function renderableSchedule(s: Schedule): Schedule {
-  const bad = new Set(
-    validateSchedule(s)
-      .filter((i) => dropCodes.includes(i.code))
-      .map((i) => i.itemId),
-  )
   return {
     ...s,
     phases: s.phases
-      .filter((p) => !bad.has(p.id))
-      .map((p) => ({ ...p, tasks: p.tasks.filter((t) => !bad.has(t.id)) })),
-    milestones: s.milestones.filter((m) => !bad.has(m.id)),
+      .filter(rangeRenderable)
+      .map((p) => ({ ...p, tasks: p.tasks.filter(rangeRenderable) })),
+    milestones: s.milestones.filter((m) => parseDay(m.date) !== null),
   }
 }
 
