@@ -70,9 +70,11 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 // rAF never fires in background tabs, so race it with a timer to guarantee resolution.
 const nextFrame = () =>
   new Promise<void>((resolve) => {
-    const done = () => resolve()
-    requestAnimationFrame(done)
-    setTimeout(done, 100)
+    const timer = setTimeout(() => resolve(), 100)
+    requestAnimationFrame(() => {
+      clearTimeout(timer)
+      resolve()
+    })
   })
 
 export async function svgToPng(svg: SVGSVGElement, scale = 2): Promise<Blob> {

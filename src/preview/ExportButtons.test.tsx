@@ -8,7 +8,7 @@ const exp = vi.hoisted(() => ({
   svgToPng: vi.fn(),
   svgToPdf: vi.fn(),
   downloadBlob: vi.fn(),
-  exportFilename: vi.fn(() => 'x-calendar.png'),
+  exportFilename: vi.fn((t: string, v: string, e: string) => `${t}-${v}.${e}`),
 }))
 vi.mock('../export/export', () => exp)
 
@@ -18,7 +18,12 @@ function setup(disabled = false) {
     'http://www.w3.org/2000/svg',
     'svg',
   )
-  render(<ExportButtons svgRef={ref} view="calendar" title="T" locale="en" disabled={disabled} />)
+  const props = { svgRef: ref, locale: 'en', disabled } as const
+  const ui = (view: 'calendar' | 'gantt', title: string) => (
+    <ExportButtons {...props} view={view} title={title} />
+  )
+  const r = render(ui('calendar', 'T'))
+  return (view: 'calendar' | 'gantt', title: string) => r.rerender(ui(view, title))
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -44,6 +49,17 @@ test('shows an alert on failure and clears it on the next attempt', async () => 
   exp.svgToPng.mockResolvedValueOnce(new Blob(['x']))
   await userEvent.click(screen.getByRole('button', { name: 'Export as PNG' }))
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+})
+
+test('uses the view and title from click time even if they change mid-export', async () => {
+  let resolve: (b: Blob) => void = () => undefined
+  exp.svgToPng.mockReturnValue(new Promise<Blob>((r) => (resolve = r)))
+  const rerender = setup()
+  await userEvent.click(screen.getByRole('button', { name: 'Export as PNG' }))
+  rerender('gantt', 'Other')
+  resolve(new Blob(['x']))
+  await waitFor(() => expect(exp.downloadBlob).toHaveBeenCalled())
+  expect(exp.downloadBlob.mock.calls[0]?.[1]).toBe('T-calendar.png')
 })
 
 test('is disabled when told so', () => {

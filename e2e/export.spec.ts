@@ -1,51 +1,49 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
-function slug(title: string): string {
-  return title
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+const TITLE = 'Sample project'
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47]
+
+async function exportAs(page: Page, ext: 'PNG' | 'PDF', expectedName: string): Promise<Buffer> {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: `Export as ${ext}` }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe(expectedName)
+  await download.saveAs(`test-results/export/${expectedName}`)
+  return readFileSync((await download.path()) as string)
 }
 
-test('exports the calendar as PNG', async ({ page }) => {
+test('exports PNG and PDF of both views', async ({ page }) => {
   await page.goto('./')
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue(TITLE)
   await expect(page.getByTestId('calendar-svg')).toBeVisible()
-  const title = await page.getByLabel('Title').inputValue()
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export as PNG' }).click(),
-  ])
-  expect(download.suggestedFilename()).toBe(`${slug(title)}-calendar.png`)
-  await download.saveAs(`test-results/export/${download.suggestedFilename()}`)
-  const bytes = readFileSync((await download.path()) as string)
-  expect([...bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47])
-  expect(bytes.length).toBeGreaterThan(20 * 1024)
-})
 
-test('exports the Gantt as a vector PDF with Inter embedded', async ({ page }) => {
-  await page.goto('./')
-  const title = await page.getByLabel('Title').inputValue()
+  const calPng = await exportAs(page, 'PNG', 'sample-project-calendar.png')
+  expect([...calPng.subarray(0, 4)]).toEqual(PNG_MAGIC)
+  expect(calPng.length).toBeGreaterThan(20 * 1024)
+
+  const calPdf = await exportAs(page, 'PDF', 'sample-project-calendar.pdf')
+  expect(calPdf.toString('latin1').startsWith('%PDF')).toBe(true)
+
   await page.getByRole('tab', { name: 'Gantt' }).click()
   await expect(page.getByTestId('gantt-svg')).toBeVisible()
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export as PDF' }).click(),
-  ])
-  expect(download.suggestedFilename()).toBe(`${slug(title)}-gantt.pdf`)
-  await download.saveAs(`test-results/export/${download.suggestedFilename()}`)
-  const bytes = readFileSync((await download.path()) as string)
-  const text = bytes.toString('latin1')
-  expect(text.startsWith('%PDF')).toBe(true)
-  expect(text).toMatch(/\/BaseFont\s*\/[A-Za-z+]*Inter/)
+
+  const ganttPng = await exportAs(page, 'PNG', 'sample-project-gantt.png')
+  expect([...ganttPng.subarray(0, 4)]).toEqual(PNG_MAGIC)
+
+  const ganttPdf = (await exportAs(page, 'PDF', 'sample-project-gantt.pdf')).toString('latin1')
+  expect(ganttPdf.startsWith('%PDF')).toBe(true)
+  expect(ganttPdf).toMatch(/\/BaseFont\s*\/[A-Za-z+]*Inter/)
 })
 
 test('export buttons are disabled for an empty schedule', async ({ page }) => {
   await page.goto('./')
   const remove = page.getByRole('button', { name: /^Delete (phase|milestone) / })
-  while ((await remove.count()) > 0) await remove.first().click()
+  for (let i = 0; (await remove.count()) > 0; i++) {
+    expect(i, 'too many items to delete').toBeLessThan(50)
+    await remove.first().click()
+  }
   await expect(page.getByText('Add a phase to see the preview')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Export as PNG' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Export as PDF' })).toBeDisabled()

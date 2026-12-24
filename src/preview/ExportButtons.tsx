@@ -16,13 +16,19 @@ export default function ExportButtons({ svgRef, view, title, locale, disabled }:
   const [failed, setFailed] = useState(false)
 
   async function run(ext: 'png' | 'pdf') {
+    if (busy) return
+    // Capture now: the view or title may change while the export is awaited.
     const svg = svgRef.current
-    if (!svg || busy) return
-    setBusy(true)
+    const filename = exportFilename(title, view, ext)
     setFailed(false)
+    if (!svg) {
+      setFailed(true)
+      return
+    }
+    setBusy(true)
     try {
       const blob = ext === 'png' ? await svgToPng(svg) : await svgToPdf(svg, title)
-      downloadBlob(blob, exportFilename(title, view, ext))
+      downloadBlob(blob, filename)
     } catch (err) {
       console.error('Export failed', err)
       setFailed(true)

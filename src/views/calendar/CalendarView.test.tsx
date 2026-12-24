@@ -76,4 +76,15 @@ describe('CalendarView', () => {
     )
     expect(ys.size).toBe(1)
   })
+  it('keeps the milestone diamond clear of two-digit day numbers', () => {
+    const m = { ...s, milestones: [{ id: 'm', name: 'M', date: '2026-11-28' }] }
+    const { container } = render(<CalendarView schedule={m} />)
+    const g = container.querySelector('[data-date="2026-11-28"]')
+    const text = g?.querySelector('text')
+    const d = g?.querySelector('[data-milestone]')?.getAttribute('d') ?? ''
+    const xs = [...d.matchAll(/[ML]([\d.]+) /g)].map((x) => Number(x[1]))
+    const diamondLeft = Math.min(...xs)
+    const digitsRight = Number(text?.getAttribute('x')) + estimateWidth('28', 13, true) / 2 + 1.25 // + halo
+    expect(diamondLeft).toBeGreaterThanOrEqual(digitsRight)
+  })
 })

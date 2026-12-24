@@ -24,6 +24,8 @@ const PITCH_X = (CARD_W - 2 * PAD) / 7
 const TILE_W = PITCH_X - GAP
 const TILE_H = 30
 const PITCH_Y = TILE_H + GAP
+// Days with a milestone shift their digits left so the corner diamond clears them.
+const MILESTONE_SHIFT = 5
 
 function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid: string }) {
   const colors = day.phaseColors
@@ -66,7 +68,7 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
         />
       )}
       <text
-        x={x + TILE_W / 2}
+        x={x + TILE_W / 2 - (day.milestones.length > 0 ? MILESTONE_SHIFT : 0)}
         y={y + TILE_H / 2 + 4.5}
         textAnchor="middle"
         fontFamily={FONT}
@@ -81,7 +83,7 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
         {day.day}
       </text>
       {day.milestones.length > 0 && (
-        <Diamond cx={x + TILE_W - 8} cy={y + 8} r={6} fill="#FFFFFF" stroke={NAVY} />
+        <Diamond cx={x + TILE_W - 5.5} cy={y + 6} r={4.5} fill="#FFFFFF" stroke={NAVY} />
       )}
     </g>
   )
