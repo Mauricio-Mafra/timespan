@@ -25,7 +25,7 @@ export function placeMilestoneLabels(
   for (const it of items) {
     // every milestone line is an obstacle, the diamonds additionally on the first line
     for (const l of taken) l.push([it.x - 3, it.x + 3])
-    taken[0]?.push([it.x - 9, it.x + 9])
+    taken[0]?.push([it.x - 4, it.x + 4])
   }
   const free = (line: number, a: number, b: number) =>
     a >= 0 && b <= chartWidth && !(taken[line] ?? []).some(([s, e]) => a < e + GAP && b > s - GAP)

@@ -16,6 +16,7 @@ export const fr: Record<MessageKey, string> = {
   'preview.gantt': 'Gantt',
   'gantt.labelHeader': 'Phases et tâches',
   'preview.empty': "Ajoutez une phase pour voir l'aperçu",
+  'preview.tooLong': "Ce calendrier couvre plus de 10 ans : raccourcissez-le pour voir l'aperçu",
   'settings.title': 'Paramètres du calendrier',
   'settings.titleField': 'Titre',
   'settings.locale': 'Langue',

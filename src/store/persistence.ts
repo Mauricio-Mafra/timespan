@@ -1,5 +1,5 @@
 import type { Schedule } from '../model/types'
-import { isSchedule } from '../model/validate'
+import { isSchedule, sanitizeSchedule } from '../model/validate'
 
 export interface AppData {
   version: 1
@@ -25,10 +25,14 @@ function isAppData(v: unknown): v is AppData {
       const s = schedules[id]
       return isSchedule(s) && s.id === id
     }) &&
-    d.order.length === ids.length &&
-    d.order.every((id) => ids.includes(id)) &&
     ids.includes(d.activeId)
   )
+}
+
+/** Keeps the stored order, minus duplicates and unknown ids, then appends any schedule it missed. */
+function repairOrder(order: string[], ids: string[]): string[] {
+  const kept = [...new Set(order)].filter((id) => ids.includes(id))
+  return [...kept, ...ids.filter((id) => !kept.includes(id))]
 }
 
 export function loadData(storage: Storage): AppData | null {
@@ -39,8 +43,10 @@ export function loadData(storage: Storage): AppData | null {
     if (!isAppData(v)) return null
     return {
       version: 1,
-      schedules: v.schedules,
-      order: v.order,
+      schedules: Object.fromEntries(
+        Object.entries(v.schedules).map(([id, s]) => [id, sanitizeSchedule(s)]),
+      ),
+      order: repairOrder(v.order, Object.keys(v.schedules)),
       activeId: v.activeId,
     }
   } catch {
@@ -75,7 +81,9 @@ export function startAutosave(store: Saveable, storage: Storage, delayMs = 500):
     pending = false
     const { version, schedules, order, activeId } = store.getState()
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify({ version, schedules, order, activeId }))
+      const json = JSON.stringify({ version, schedules, order, activeId })
+      // Skip identical writes so cross-tab sync cannot echo back and forth.
+      if (storage.getItem(STORAGE_KEY) !== json) storage.setItem(STORAGE_KEY, json)
     } catch {
       // Quota exceeded or storage disabled: keep working in memory.
     }
