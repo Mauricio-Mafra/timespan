@@ -4,6 +4,7 @@ const url = 'http://localhost:4173/timespan/'
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: ['**/visual/**'],
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: url },

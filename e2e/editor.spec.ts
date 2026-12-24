@@ -26,7 +26,7 @@ test('adding a phase updates the preview', async ({ page }) => {
 test('title edits persist across a reload', async ({ page }) => {
   await page.goto('./')
   await page.getByLabel('Title').fill('Launch plan')
-  await expect(page.getByTestId('calendar-svg').locator('text')).toHaveText('Launch plan')
+  await expect(page.getByTestId('calendar-svg')).toHaveAttribute('aria-label', 'Launch plan')
   await page.waitForTimeout(700)
   await page.reload()
   await expect(page.getByLabel('Title')).toHaveValue('Launch plan')

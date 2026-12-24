@@ -1,0 +1,108 @@
+import { formatDay, formatRange, monthLabel, weekdayLabels } from '../../i18n/i18n'
+import { eachDay, parseDay, toISODay } from '../../model/dates'
+import type { ISODate, Schedule } from '../../model/types'
+
+export interface CalendarDay {
+  date: ISODate
+  day: number
+  phaseColors: string[]
+  milestones: string[]
+}
+export interface CalendarMonth {
+  year: number
+  month0: number
+  label: string
+  weeks: (CalendarDay | null)[][] // 7 slots per week; null = padding
+}
+export interface LegendEntry {
+  kind: 'phase' | 'milestone'
+  label: string
+  color?: string
+  range: string
+}
+export interface CalendarLayout {
+  weekdays: string[]
+  months: CalendarMonth[]
+  legend: LegendEntry[]
+}
+
+/** `s` must already be renderable (valid dates, end >= start). */
+export function computeCalendar(s: Schedule): CalendarLayout {
+  const weekdays = weekdayLabels(s.locale, s.weekStartsOn)
+  const dates: ISODate[] = []
+  for (const p of s.phases) {
+    dates.push(p.start, p.end)
+    for (const t of p.tasks) dates.push(t.start, t.end)
+  }
+  for (const m of s.milestones) dates.push(m.date)
+  if (dates.length === 0) return { weekdays, months: [], legend: [] }
+
+  const sorted = [...dates].sort() // ISO strings sort chronologically
+  const first = parseDay(sorted[0] as string)
+  const last = parseDay(sorted[sorted.length - 1] as string)
+  if (!first || !last) return { weekdays, months: [], legend: [] }
+
+  const colorsByDay = new Map<ISODate, string[]>()
+  for (const p of s.phases) {
+    for (const d of eachDay(p.start, p.end)) {
+      const list = colorsByDay.get(d) ?? []
+      list.push(p.color)
+      colorsByDay.set(d, list)
+    }
+  }
+  const milestonesByDay = new Map<ISODate, string[]>()
+  for (const m of [...s.milestones].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  )) {
+    const list = milestonesByDay.get(m.date) ?? []
+    list.push(m.name)
+    milestonesByDay.set(m.date, list)
+  }
+
+  const months: CalendarMonth[] = []
+  let y = first.getFullYear()
+  let mo = first.getMonth()
+  const endKey = last.getFullYear() * 12 + last.getMonth()
+  while (y * 12 + mo <= endKey) {
+    const lead = (new Date(y, mo, 1).getDay() - s.weekStartsOn + 7) % 7
+    const count = new Date(y, mo + 1, 0).getDate()
+    const slots: (CalendarDay | null)[] = Array.from({ length: lead }, () => null)
+    for (let day = 1; day <= count; day++) {
+      const date = toISODay(new Date(y, mo, day))
+      slots.push({
+        date,
+        day,
+        phaseColors: colorsByDay.get(date) ?? [],
+        milestones: milestonesByDay.get(date) ?? [],
+      })
+    }
+    while (slots.length % 7 !== 0) slots.push(null)
+    const weeks: (CalendarDay | null)[][] = []
+    for (let i = 0; i < slots.length; i += 7) weeks.push(slots.slice(i, i + 7))
+    months.push({ year: y, month0: mo, label: monthLabel(y, mo, s.locale), weeks })
+    mo++
+    if (mo > 11) {
+      mo = 0
+      y++
+    }
+  }
+
+  const firstYear = first.getFullYear()
+  const legend: LegendEntry[] = s.phases.map((p) => ({
+    kind: 'phase',
+    label: p.name,
+    color: p.color,
+    range: formatRange(p.start, p.end, s.locale),
+  }))
+  for (const m of [...s.milestones].sort((a, b) =>
+    a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
+  )) {
+    const d = parseDay(m.date)
+    legend.push({
+      kind: 'milestone',
+      label: m.name,
+      range: formatDay(m.date, s.locale, d !== null && d.getFullYear() !== firstYear),
+    })
+  }
+  return { weekdays, months, legend }
+}
