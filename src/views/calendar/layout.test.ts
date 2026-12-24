@@ -143,4 +143,16 @@ describe('computeCalendar ids and extra months', () => {
     for (const d of oct) expect(d?.phaseIds).toEqual([])
     expect(computeCalendar(sch, 'en').months).toHaveLength(1)
   })
+
+  it('reach extends the range to include a date beyond the schedule', () => {
+    const sch = mk([['a', '2026-09-01', '2026-09-10']])
+    const l = computeCalendar(sch, 'en', { reach: '2026-11-05', extraMonths: 1 })
+    expect(l.months.map((m) => [m.year, m.month0])).toEqual([
+      [2026, 8],
+      [2026, 9],
+      [2026, 10],
+      [2026, 11],
+    ])
+    expect(computeCalendar(sch, 'en', { reach: '2026-08-01' }).months).toHaveLength(1)
+  })
 })

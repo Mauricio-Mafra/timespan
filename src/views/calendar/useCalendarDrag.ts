@@ -39,6 +39,8 @@ function commit(s: Schedule, state: DragState, p: Proposal) {
 
 export interface CalendarDrag {
   dragging: boolean
+  // Latest date the live proposal covers, so the calendar can keep growing under the drag.
+  reach?: ISODate
   cursor?: string
   highlight: ReadonlySet<ISODate>
   handlers: {
@@ -145,6 +147,7 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
   )
   return {
     dragging: active?.moved ?? false,
+    reach: proposal ? (proposal.kind === 'milestone' ? proposal.date : proposal.end) : undefined,
     cursor: active ? CURSORS[active.state.mode] : undefined,
     highlight,
     handlers,
