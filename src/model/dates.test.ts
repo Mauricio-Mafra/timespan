@@ -19,3 +19,7 @@ test('daysBetween and addDaysISO', () => {
   expect(daysBetween('2026-09-14', '2026-09-25')).toBe(11)
   expect(addDaysISO('2026-10-31', 1)).toBe('2026-11-01')
 })
+test('eachDay and addDaysISO survive Sao Paulo DST transitions', () => {
+  expect(eachDay('2018-11-03', '2018-11-05')).toEqual(['2018-11-03', '2018-11-04', '2018-11-05'])
+  expect(addDaysISO('2018-02-17', 1)).toBe('2018-02-18')
+})
