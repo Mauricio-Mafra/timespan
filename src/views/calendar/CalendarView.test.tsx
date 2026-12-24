@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { sampleSchedule, stressSchedules } from '../../model/samples'
 import CalendarView from './CalendarView'
+import { estimateWidth } from './textMetrics'
 
 function fills(container: HTMLElement, date: string): string[] {
   return [...container.querySelectorAll(`[data-date="${date}"] [data-fill]`)].map(
@@ -37,7 +38,7 @@ describe('CalendarView', () => {
     expect(container.querySelector('[data-date="2026-11-14"] [data-milestone]')).not.toBeNull()
     const texts = [...container.querySelectorAll('text')].map((n) => n.textContent)
     expect(texts).toContain('14 de setembro – 25 de setembro')
-    expect(container.querySelector('text')?.getAttribute('font-family')).toBe('Inter')
+    expect(container.querySelector('text')?.getAttribute('font-family')).toMatch(/^Inter/)
   })
 
   it('aria-label is the title, or the localized view name when empty', () => {
@@ -46,5 +47,33 @@ describe('CalendarView', () => {
     a.unmount()
     const b = render(<CalendarView schedule={{ ...s, title: '' }} />)
     expect(b.getByRole('img').getAttribute('aria-label')).toBe('Calendário')
+  })
+
+  it('truncates long legend labels and titles to their pixel budget', () => {
+    const long = stressSchedules.longNames
+    const { container } = render(
+      <CalendarView schedule={{ ...long, title: `${long.title} ${long.title}` }} />,
+    )
+    const labels = [...container.querySelectorAll('[data-legend-entry] text:first-of-type')].map(
+      (n) => n.textContent ?? '',
+    )
+    expect(labels.length).toBeGreaterThan(0)
+    for (const l of labels) {
+      expect(l.endsWith('…')).toBe(true)
+      expect(estimateWidth(l, 13, true)).toBeLessThanOrEqual(330)
+    }
+    const title = container.querySelector('svg > text')?.textContent ?? ''
+    expect(title.endsWith('…')).toBe(true)
+    expect(estimateWidth(title, 22, true)).toBeLessThanOrEqual(1075)
+  })
+
+  it('flows the sample legend on one row', () => {
+    const { container } = render(<CalendarView schedule={s} />)
+    const ys = new Set(
+      [...container.querySelectorAll('[data-legend-entry] text:first-of-type')].map((n) =>
+        n.getAttribute('y'),
+      ),
+    )
+    expect(ys.size).toBe(1)
   })
 })

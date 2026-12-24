@@ -3,6 +3,13 @@ import { t } from '../../i18n/i18n'
 import { textColorFor } from '../../model/palette'
 import type { Schedule } from '../../model/types'
 import { type CalendarDay, computeCalendar, type LegendEntry } from './layout'
+import {
+  LEGEND_LABEL_SIZE,
+  LEGEND_RANGE_SIZE,
+  LEGEND_TEXT_X,
+  legendMetrics,
+  truncateToWidth,
+} from './textMetrics'
 
 const W = 1123
 const MARGIN = 24
@@ -10,11 +17,11 @@ const GUTTER = 16
 const COLS = 4
 const NAVY = '#1B365D'
 const MUTED = '#5B6B82'
-const BORDER = '#E3E8EF'
+const BORDER = '#EEF2F7'
 const INK = '#1A1A1A'
 const CARD_W = (W - 2 * MARGIN - (COLS - 1) * GUTTER) / COLS
 const HEADER_H = 36
-const WEEKDAY_H = 24
+const WEEKDAY_H = 28
 const PAD = 8
 const GAP = 4
 const PITCH_X = (CARD_W - 2 * PAD) / 7
@@ -22,22 +29,30 @@ const TILE_W = PITCH_X - GAP
 const TILE_H = 30
 const PITCH_Y = TILE_H + GAP
 const TITLE_BAND = 40
-const LEGEND_ENTRY_H = 44
-const LEGEND_PAD = 16
 
-const FONT = 'Inter'
+export const FONT = "Inter, 'Segoe UI', Arial, sans-serif"
 
-function truncate(text: string, max: number): string {
-  const chars = [...text]
-  return chars.length <= max ? text : `${chars.slice(0, Math.max(1, max - 1)).join('')}…`
-}
-
-function Diamond({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
+function Diamond({
+  cx,
+  cy,
+  r,
+  fill,
+  stroke,
+}: {
+  cx: number
+  cy: number
+  r: number
+  fill: string
+  stroke?: string
+}) {
   return (
     <path
       data-milestone=""
       d={`M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z`}
       fill={fill}
+      stroke={stroke}
+      strokeWidth={stroke ? 1.5 : undefined}
+      strokeLinejoin="round"
     />
   )
 }
@@ -46,7 +61,8 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
   const colors = day.phaseColors
   const clipId = `${uid}-${day.date}`
   const first = colors[0]
-  const numColor = first ? textColorFor(first) : INK
+  const numColor = colors.some((c) => textColorFor(c) === '#FFFFFF') ? '#FFFFFF' : INK
+  const halo = numColor === '#FFFFFF' ? '#1A1A1A' : '#FFFFFF'
   const bandH = TILE_H / Math.max(colors.length, 1)
   return (
     <g data-date={day.date}>
@@ -83,70 +99,70 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
       )}
       <text
         x={x + TILE_W / 2}
-        y={y + TILE_H / 2 + 4}
+        y={y + TILE_H / 2 + 4.5}
         textAnchor="middle"
         fontFamily={FONT}
-        fontSize={12}
+        fontSize={13}
         fontWeight={first ? 700 : 400}
         fill={numColor}
+        stroke={first ? halo : undefined}
+        strokeWidth={first ? 2.5 : undefined}
+        strokeLinejoin="round"
+        paintOrder="stroke"
       >
         {day.day}
       </text>
       {day.milestones.length > 0 && (
-        <Diamond
-          cx={x + TILE_W - 7}
-          cy={y + 7}
-          r={4}
-          fill={first && numColor === '#FFFFFF' ? '#FFFFFF' : NAVY}
-        />
+        <Diamond cx={x + TILE_W - 8} cy={y + 8} r={6} fill="#FFFFFF" stroke={NAVY} />
       )}
     </g>
   )
 }
 
+const LEGEND_W = W - 2 * MARGIN
+
 function Legend({ entries, y, uid }: { entries: LegendEntry[]; y: number; uid: string }) {
-  const cols = Math.min(Math.max(entries.length, 1), COLS)
-  const rows = Math.ceil(entries.length / cols)
-  const innerW = W - 2 * MARGIN - 2 * LEGEND_PAD
-  const colW = innerW / cols
-  const textW = colW - 40
-  const labelMax = Math.floor(textW / 7)
-  const rangeMax = Math.floor(textW / 6)
-  const h = rows * LEGEND_ENTRY_H + 2 * LEGEND_PAD - 8
+  const { items, height: h } = legendMetrics(entries, LEGEND_W)
   return (
     <g data-legend="" id={`${uid}-legend`}>
       <rect
         x={MARGIN + 0.5}
         y={y + 0.5}
-        width={W - 2 * MARGIN - 1}
+        width={LEGEND_W - 1}
         height={h - 1}
         rx={10}
         fill="#F4F7FB"
-        stroke={NAVY}
+        stroke="#DBE4F0"
         strokeWidth={1}
       />
-      {entries.map((e, i) => {
-        const ex = MARGIN + LEGEND_PAD + (i % cols) * colW
-        const ey = y + LEGEND_PAD + Math.floor(i / cols) * LEGEND_ENTRY_H
+      {items.map(({ entry: e, x, y: iy, label, range }) => {
+        const ex = MARGIN + x
+        const ey = y + iy
         return (
           <g key={`${e.kind}-${e.label}-${e.range}`} data-legend-entry={e.kind}>
             {e.kind === 'phase' ? (
-              <rect x={ex} y={ey} width={28} height={28} rx={7} fill={e.color} />
+              <rect x={ex} y={ey} width={24} height={24} rx={6} fill={e.color} />
             ) : (
-              <Diamond cx={ex + 14} cy={ey + 14} r={10} fill={NAVY} />
+              <Diamond cx={ex + 12} cy={ey + 11} r={11} fill={NAVY} />
             )}
             <text
-              x={ex + 40}
-              y={ey + 12}
+              x={ex + LEGEND_TEXT_X}
+              y={ey + 11}
               fontFamily={FONT}
-              fontSize={12}
+              fontSize={LEGEND_LABEL_SIZE}
               fontWeight={700}
               fill={INK}
             >
-              {truncate(e.label, labelMax)}
+              {label}
             </text>
-            <text x={ex + 40} y={ey + 28} fontFamily={FONT} fontSize={11} fill={MUTED}>
-              {truncate(e.range, rangeMax)}
+            <text
+              x={ex + LEGEND_TEXT_X}
+              y={ey + 26}
+              fontFamily={FONT}
+              fontSize={LEGEND_RANGE_SIZE}
+              fill={MUTED}
+            >
+              {range}
             </text>
           </g>
         )
@@ -181,11 +197,7 @@ export default function CalendarView({
     return row.map((m, c) => ({ m, x: MARGIN + c * (CARD_W + GUTTER), y: rowY, h: cardH }))
   })
   const legendY = y
-  const legendCols = Math.min(Math.max(layout.legend.length, 1), COLS)
-  const legendH =
-    layout.legend.length === 0
-      ? 0
-      : Math.ceil(layout.legend.length / legendCols) * LEGEND_ENTRY_H + 2 * LEGEND_PAD - 8
+  const legendH = legendMetrics(layout.legend, LEGEND_W).height
   const height = Math.ceil(legendH > 0 ? legendY + legendH + MARGIN : y - GUTTER + MARGIN)
 
   return (
@@ -207,7 +219,7 @@ export default function CalendarView({
           fontWeight={700}
           fill={NAVY}
         >
-          {truncate(schedule.title, 70)}
+          {truncateToWidth(schedule.title, W - 2 * MARGIN, 22, true)}
         </text>
       )}
       {cards.map(({ m, x, y: cy, h }) => (
@@ -228,10 +240,10 @@ export default function CalendarView({
           <text
             data-month-header=""
             x={x + CARD_W / 2}
-            y={cy + HEADER_H / 2 + 5}
+            y={cy + HEADER_H / 2 + 6}
             textAnchor="middle"
             fontFamily={FONT}
-            fontSize={15}
+            fontSize={17}
             fontWeight={700}
             fill="#FFFFFF"
           >
@@ -242,10 +254,10 @@ export default function CalendarView({
               // biome-ignore lint/suspicious/noArrayIndexKey: weekday labels may repeat; position is the identity
               key={`${i}-${wd}`}
               x={x + PAD + i * PITCH_X + TILE_W / 2}
-              y={cy + HEADER_H + 16}
+              y={cy + HEADER_H + 19}
               textAnchor="middle"
               fontFamily={FONT}
-              fontSize={10}
+              fontSize={12}
               fontWeight={700}
               fill={MUTED}
             >
