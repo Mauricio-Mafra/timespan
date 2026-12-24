@@ -308,6 +308,38 @@ select {
   gap: var(--space-1);
 }
 
+.btn-tasks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-2);
+}
+
+.btn-tasks .count {
+  min-width: 1.5em;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.btn-tasks[aria-expanded="true"] .count {
+  background: var(--color-surface);
+}
+
+.task-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.task-foot .hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .btn-icon {
   min-width: 40px;
   padding: var(--space-2);
