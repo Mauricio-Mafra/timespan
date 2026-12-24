@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sampleSchedule } from '../model/samples'
+import { type AppData, loadData, STORAGE_KEY, startAutosave } from './persistence'
+import { createAppStore } from './store'
+
+function memoryStorage(): Storage {
+  const m = new Map<string, string>()
+  return {
+    get length() {
+      return m.size
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, v),
+  }
+}
+
+function data(): AppData {
+  const s = sampleSchedule('en')
+  return { version: 1, schedules: { [s.id]: s }, order: [s.id], activeId: s.id }
+}
+
+describe('loadData', () => {
+  it('returns null for an empty store', () => {
+    expect(loadData(memoryStorage())).toBeNull()
+  })
+  it('returns null for invalid JSON', () => {
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, '{')
+    expect(loadData(st)).toBeNull()
+  })
+  it('returns null for a wrong version', () => {
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, '{"version":7}')
+    expect(loadData(st)).toBeNull()
+  })
+  it('returns null when activeId is not in schedules', () => {
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify({ ...data(), activeId: 'nope' }))
+    expect(loadData(st)).toBeNull()
+  })
+  it('returns null when a schedule is malformed', () => {
+    const d = data()
+    const st = memoryStorage()
+    st.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...d, schedules: { [d.activeId]: { id: d.activeId } } }),
+    )
+    expect(loadData(st)).toBeNull()
+  })
+  it('returns null when order references a missing schedule', () => {
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify({ ...data(), order: ['ghost'] }))
+    expect(loadData(st)).toBeNull()
+  })
+  it('round-trips valid data', () => {
+    const d = data()
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(d))
+    expect(loadData(st)).toEqual(d)
+  })
+  it('returns null when storage throws', () => {
+    const st = memoryStorage()
+    st.getItem = () => {
+      throw new Error('denied')
+    }
+    expect(loadData(st)).toBeNull()
+  })
+})
+
+describe('startAutosave', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('writes once after 500 ms for three rapid edits', () => {
+    const st = memoryStorage()
+    const spy = vi.spyOn(st, 'setItem')
+    const store = createAppStore(data())
+    startAutosave(store, st)
+    store.getState().updateSettings({ title: 'a' })
+    store.getState().updateSettings({ title: 'ab' })
+    store.getState().updateSettings({ title: 'abc' })
+    vi.advanceTimersByTime(499)
+    expect(spy).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(spy).toHaveBeenCalledTimes(1)
+    const saved = JSON.parse(st.getItem(STORAGE_KEY) ?? '')
+    expect(saved.schedules[saved.activeId].title).toBe('abc')
+    expect(saved.setActive).toBeUndefined()
+  })
+
+  it('stops writing after the returned disposer is called', () => {
+    const st = memoryStorage()
+    const spy = vi.spyOn(st, 'setItem')
+    const store = createAppStore(data())
+    const stop = startAutosave(store, st)
+    store.getState().updateSettings({ title: 'x' })
+    stop()
+    vi.advanceTimersByTime(1000)
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('does not throw when storage is full', () => {
+    const st = memoryStorage()
+    st.setItem = () => {
+      throw new Error('quota')
+    }
+    const store = createAppStore(data())
+    startAutosave(store, st)
+    store.getState().updateSettings({ title: 'x' })
+    expect(() => vi.advanceTimersByTime(500)).not.toThrow()
+  })
+})

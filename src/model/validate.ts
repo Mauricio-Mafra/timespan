@@ -1,5 +1,5 @@
 import { parseDay } from './dates'
-import type { Locale, Milestone, Phase, Schedule, Task } from './types'
+import type { Milestone, Phase, Schedule, Task } from './types'
 
 export type IssueCode = 'missing-name' | 'missing-date' | 'end-before-start' | 'task-outside-phase'
 
@@ -95,6 +95,37 @@ function isMilestone(v: unknown): v is Milestone {
   return isRec(v) && isStr(v.id) && isStr(v.name) && isStr(v.date)
 }
 
+// Structural guard shared by JSON import and localStorage loading.
+export function isSchedule(v: unknown): v is Schedule {
+  return (
+    isRec(v) &&
+    v.version === 1 &&
+    isStr(v.id) &&
+    isStr(v.title) &&
+    isStr(v.locale) &&
+    LOCALES.includes(v.locale) &&
+    (v.weekStartsOn === 0 || v.weekStartsOn === 1) &&
+    isStr(v.updatedAt) &&
+    Array.isArray(v.phases) &&
+    v.phases.every(isPhase) &&
+    Array.isArray(v.milestones) &&
+    v.milestones.every(isMilestone)
+  )
+}
+
+function pickSchedule(v: Schedule): Schedule {
+  return {
+    version: 1,
+    id: v.id,
+    title: v.title,
+    locale: v.locale,
+    weekStartsOn: v.weekStartsOn,
+    phases: v.phases,
+    milestones: v.milestones,
+    updatedAt: v.updatedAt,
+  }
+}
+
 export function parseScheduleJson(text: string): ParseResult {
   let v: unknown
   try {
@@ -109,31 +140,6 @@ export function parseScheduleJson(text: string): ParseResult {
       error: typeof v.version === 'number' ? 'unsupported-version' : 'not-a-schedule',
     }
   }
-  if (
-    !isStr(v.id) ||
-    !isStr(v.title) ||
-    !isStr(v.locale) ||
-    !LOCALES.includes(v.locale) ||
-    (v.weekStartsOn !== 0 && v.weekStartsOn !== 1) ||
-    !isStr(v.updatedAt) ||
-    !Array.isArray(v.phases) ||
-    !v.phases.every(isPhase) ||
-    !Array.isArray(v.milestones) ||
-    !v.milestones.every(isMilestone)
-  ) {
-    return { ok: false, error: 'not-a-schedule' }
-  }
-  return {
-    ok: true,
-    schedule: {
-      version: 1,
-      id: v.id,
-      title: v.title,
-      locale: v.locale as Locale,
-      weekStartsOn: v.weekStartsOn,
-      phases: v.phases,
-      milestones: v.milestones,
-      updatedAt: v.updatedAt,
-    },
-  }
+  if (!isSchedule(v)) return { ok: false, error: 'not-a-schedule' }
+  return { ok: true, schedule: pickSchedule(v) }
 }
