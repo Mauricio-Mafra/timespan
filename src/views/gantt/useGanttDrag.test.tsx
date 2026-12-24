@@ -1,0 +1,274 @@
+import { act, fireEvent, render } from '@testing-library/react'
+import { Profiler } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { formatRange } from '../../i18n/i18n'
+import { daysBetween } from '../../model/dates'
+import type { Schedule } from '../../model/types'
+import { appStore, freshData, selectActive, selectLocale, useStore } from '../../store/store'
+import { MARGIN, W } from '../shared/theme'
+import GanttView from './GanttView'
+
+const LABEL_W = 260
+const DAY_W = (W - 2 * MARGIN - LABEL_W) / 30 // the seed spans November: 30 days
+
+function seed(): Schedule {
+  const s = selectActive(appStore.getState())
+  return {
+    ...s,
+    title: 'T',
+    phases: [
+      {
+        id: 'a',
+        name: 'A',
+        start: '2026-11-02',
+        end: '2026-11-10',
+        color: '#1B6B93',
+        tasks: [{ id: 't', name: 'T', start: '2026-11-04', end: '2026-11-06' }],
+      },
+      { id: 'b', name: 'B', start: '2026-11-15', end: '2026-11-30', color: '#2E7D32', tasks: [] },
+    ],
+    milestones: [{ id: 'm', name: 'M', date: '2026-11-20' }],
+  }
+}
+
+function Harness() {
+  const s = useStore(selectActive)
+  const locale = useStore(selectLocale)
+  return <GanttView schedule={s} locale={locale} interactive />
+}
+
+const mouse = { pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }
+let container: HTMLElement
+let svg: Element
+let commits = 0
+
+/** clientX of the middle of a day (the stubbed screen matrix is the identity). */
+const dayX = (date: string) =>
+  MARGIN + LABEL_W + daysBetween('2026-11-01', date) * DAY_W + DAY_W / 2
+
+function bar(id: string): Element {
+  const el = container.querySelector(`rect[data-row-id="${id}"]`)
+  if (!el) throw new Error(`no bar ${id}`)
+  return el
+}
+/** clientX just inside the start or end of a bar. */
+function edgeX(id: string, edge: 'start' | 'end'): number {
+  const x = Number(bar(id).getAttribute('x'))
+  const w = Number(bar(id).getAttribute('width'))
+  return MARGIN + (edge === 'start' ? x + 2 : x + w - 2)
+}
+function down(target: Element, clientX: number, init: object = mouse) {
+  fireEvent.pointerDown(target, { ...init, clientX, clientY: 0 })
+}
+function moveTo(clientX: number, init: object = mouse) {
+  fireEvent.pointerMove(svg, { ...init, clientX, clientY: 0 })
+}
+function up(clientX: number, init: object = mouse) {
+  fireEvent.pointerUp(svg, { ...init, clientX, clientY: 0 })
+}
+const active = () => selectActive(appStore.getState())
+const phases = () => active().phases
+const omit = () => container.querySelectorAll('[data-export="omit"]').length
+const months = () => container.querySelectorAll('[data-month-label]').length
+
+beforeEach(() => {
+  Object.defineProperty(SVGSVGElement.prototype, 'getScreenCTM', {
+    configurable: true,
+    value: () => ({ inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }),
+  })
+  appStore.setState(freshData())
+  appStore.getState().setLocale('en')
+  const id = appStore.getState().activeId
+  appStore.setState({ schedules: { [id]: seed() } })
+  commits = 0
+  const r = render(
+    <Profiler id="gantt" onRender={() => commits++}>
+      <Harness />
+    </Profiler>,
+  )
+  container = r.container
+  svg = container.querySelector('svg') as Element
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('gantt drag', () => {
+  it('dragging a phase middle moves it and its tasks', () => {
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    moveTo(dayX('2026-11-09'))
+    up(dayX('2026-11-09'))
+    const a = phases()[0]
+    expect([a?.start, a?.end]).toEqual(['2026-11-05', '2026-11-13'])
+    expect([a?.tasks[0]?.start, a?.tasks[0]?.end]).toEqual(['2026-11-07', '2026-11-09'])
+  })
+
+  it('dragging a phase right edge resizes only the phase', () => {
+    down(bar('a'), edgeX('a', 'end'))
+    moveTo(dayX('2026-11-12'))
+    up(dayX('2026-11-12'))
+    const a = phases()[0]
+    expect([a?.start, a?.end]).toEqual(['2026-11-02', '2026-11-12'])
+    expect([a?.tasks[0]?.start, a?.tasks[0]?.end]).toEqual(['2026-11-04', '2026-11-06'])
+  })
+
+  it('dragging a task moves only that task', () => {
+    down(bar('t'), dayX('2026-11-05'))
+    moveTo(dayX('2026-11-07'))
+    up(dayX('2026-11-07'))
+    const a = phases()[0]
+    expect([a?.start, a?.end]).toEqual(['2026-11-02', '2026-11-10'])
+    expect([a?.tasks[0]?.start, a?.tasks[0]?.end]).toEqual(['2026-11-06', '2026-11-08'])
+  })
+
+  it('dragging a task left edge resizes the task', () => {
+    down(bar('t'), edgeX('t', 'start'))
+    moveTo(dayX('2026-11-03'))
+    up(dayX('2026-11-03'))
+    const t = phases()[0]?.tasks[0]
+    expect([t?.start, t?.end]).toEqual(['2026-11-03', '2026-11-06'])
+  })
+
+  it('dragging a milestone changes its date', () => {
+    const g = container.querySelector('[data-milestone-id="m"] line') as Element
+    down(g, dayX('2026-11-20'))
+    moveTo(dayX('2026-11-22'))
+    up(dayX('2026-11-22'))
+    expect(active().milestones[0]?.date).toBe('2026-11-22')
+  })
+
+  it('pressing the bar away from a milestone line acts on the bar', () => {
+    down(bar('b'), dayX('2026-11-25'))
+    moveTo(dayX('2026-11-26'))
+    up(dayX('2026-11-26'))
+    expect(active().milestones[0]?.date).toBe('2026-11-20')
+    expect(phases()[1]?.start).toBe('2026-11-16')
+  })
+
+  it('click without moving changes nothing', () => {
+    const before = structuredClone(active())
+    down(bar('a'), dayX('2026-11-06'))
+    up(dayX('2026-11-06'))
+    down(bar('t'), edgeX('t', 'end'))
+    moveTo(edgeX('t', 'end') + 1)
+    up(edgeX('t', 'end') + 1)
+    expect(active()).toEqual(before)
+  })
+
+  it('a press that returns to its origin day changes nothing', () => {
+    const before = structuredClone(active())
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    moveTo(dayX('2026-11-06'))
+    up(dayX('2026-11-06'))
+    expect(active()).toEqual(before)
+  })
+
+  it('Esc cancels', () => {
+    const before = structuredClone(active())
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    expect(omit()).toBeGreaterThan(0)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(omit()).toBe(0)
+    up(dayX('2026-11-08'))
+    expect(active()).toEqual(before)
+  })
+
+  it('touch is ignored', () => {
+    const before = structuredClone(active())
+    const touch = { ...mouse, pointerType: 'touch' }
+    down(bar('a'), dayX('2026-11-06'), touch)
+    moveTo(dayX('2026-11-08'), touch)
+    up(dayX('2026-11-08'), touch)
+    expect(omit()).toBe(0)
+    expect(active()).toEqual(before)
+  })
+
+  it('right button is ignored', () => {
+    const before = structuredClone(active())
+    const right = { ...mouse, button: 2, buttons: 2 }
+    down(bar('a'), dayX('2026-11-06'), right)
+    moveTo(dayX('2026-11-08'), right)
+    up(dayX('2026-11-08'), right)
+    expect(omit()).toBe(0)
+    expect(active()).toEqual(before)
+  })
+
+  it('a move with no buttons pressed cancels, as does losing capture', () => {
+    const before = structuredClone(active())
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    expect(omit()).toBeGreaterThan(0)
+    moveTo(dayX('2026-11-09'), { ...mouse, buttons: 0 })
+    expect(omit()).toBe(0)
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    fireEvent.lostPointerCapture(svg, mouse)
+    expect(omit()).toBe(0)
+    up(dayX('2026-11-08'))
+    expect(active()).toEqual(before)
+  })
+
+  it('ghost and label are marked omit and show the proposed range', () => {
+    down(bar('a'), dayX('2026-11-06'))
+    expect(omit()).toBe(0)
+    moveTo(dayX('2026-11-09'))
+    const ghost = container.querySelector('rect[data-ghost]') as Element
+    expect(ghost.getAttribute('data-export')).toBe('omit')
+    expect(ghost.getAttribute('pointer-events')).toBe('none')
+    const label = container.querySelector('[data-ghost-label]') as Element
+    expect(label.closest('[data-export="omit"]')).not.toBeNull()
+    expect(label.textContent).toBe(formatRange('2026-11-05', '2026-11-13', 'en'))
+    up(dayX('2026-11-09'))
+    expect(omit()).toBe(0)
+  })
+
+  it('extra month appears only at the last timeline day', () => {
+    const before = months()
+    down(bar('b'), dayX('2026-11-20'))
+    expect(months()).toBe(before)
+    moveTo(dayX('2026-11-21'))
+    moveTo(dayX('2026-11-29'))
+    expect(months()).toBe(before)
+    moveTo(dayX('2026-11-30'))
+    expect(months()).toBe(before + 1)
+    moveTo(dayX('2026-11-25'))
+    expect(months()).toBe(before + 1)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(months()).toBe(before)
+  })
+
+  it('a stale target shows no ghost and commits nothing', () => {
+    down(bar('a'), dayX('2026-11-06'))
+    act(() => appStore.getState().removePhase('a'))
+    moveTo(dayX('2026-11-08'))
+    expect(omit()).toBe(0)
+    up(dayX('2026-11-08'))
+    expect(phases().map((p) => p.id)).toEqual(['b'])
+  })
+
+  it('same-day moves do not re-render', () => {
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    const after = commits
+    moveTo(dayX('2026-11-08') + 2)
+    moveTo(dayX('2026-11-08') - 2)
+    expect(commits).toBe(after)
+    moveTo(dayX('2026-11-09'))
+    expect(commits).toBe(after + 1)
+  })
+
+  it('does nothing when not interactive', () => {
+    const before = structuredClone(active())
+    const r = render(<GanttView schedule={before} locale="en" />)
+    const plain = r.container.querySelector('svg') as Element
+    const target = r.container.querySelector('rect[data-row-id="a"]') as Element
+    fireEvent.pointerDown(target, { ...mouse, clientX: dayX('2026-11-06') })
+    fireEvent.pointerMove(plain, { ...mouse, clientX: dayX('2026-11-08') })
+    fireEvent.pointerUp(plain, { ...mouse, clientX: dayX('2026-11-08') })
+    expect(r.container.querySelectorAll('[data-export="omit"]')).toHaveLength(0)
+    expect(active()).toEqual(before)
+  })
+})
