@@ -4,6 +4,7 @@ import PhaseTable from './editor/PhaseTable'
 import ScheduleList from './editor/ScheduleList'
 import ScheduleSettings from './editor/ScheduleSettings'
 import { t } from './i18n/i18n'
+import PreviewPane from './preview/PreviewPane'
 import { selectActive, useStore } from './store/store'
 
 export default function App() {
@@ -24,8 +25,7 @@ export default function App() {
           <MilestoneTable />
         </section>
         <section className="pane pane-preview" aria-label={t(locale, 'preview.label')}>
-          {/* Replaced by <PreviewPane /> in Task 4.3 */}
-          <div className="preview-placeholder" />
+          <PreviewPane />
         </section>
       </main>
     </div>
