@@ -26,6 +26,10 @@ interface Active {
   moved: boolean
   // Sticky: set once a moved drag reaches the last timeline day.
   extra: boolean
+  // Set when `extra` turns on: the timeline rescales then, so later days are measured
+  // from this pointer x and the (old) last day instead of from the new axis.
+  anchorX?: number
+  anchorDay?: ISODate
 }
 
 interface Hit {
@@ -142,10 +146,15 @@ export function useGanttDrag(
 
   const ok = (e: PointerEvent) => enabled && e.pointerType !== 'touch'
 
-  function dayFor(e: PointerEvent<SVGSVGElement>): ISODate | null {
+  function dayFor(e: PointerEvent<SVGSVGElement>, a?: Active | null): ISODate | null {
     const l = layoutRef.current
     const x = chartX(e, originX)
     if (!l || x === null) return null
+    if (a?.anchorDay !== undefined && a.anchorX !== undefined) {
+      const i = Math.floor((x - a.anchorX) / l.dayWidth)
+      const n = daysBetween(l.rangeStart, a.anchorDay) + i
+      return addDaysISO(l.rangeStart, Math.min(Math.max(n, 0), l.totalDays - 1))
+    }
     return dayAtX(x, labelWidth, l.dayWidth, l.rangeStart, l.totalDays)
   }
 
@@ -180,23 +189,26 @@ export function useGanttDrag(
       }
       // The button was released outside our reach (e.g. alt-tab): treat as cancel.
       if (e.buttons === 0) return set(null)
-      const day = dayFor(e)
+      const day = dayFor(e, a)
       if (!day || day === a.state.current) return
       const moved = a.moved || day !== a.state.origin
       const l = layoutRef.current
       const last = l ? addDaysISO(l.rangeStart, l.totalDays - 1) : ''
+      const turnsOn = !a.extra && moved && day === last
       set({
         state: { ...a.state, current: day },
         moved,
-        extra: a.extra || (moved && day === last),
+        extra: a.extra || turnsOn,
+        ...(turnsOn ? { anchorX: chartX(e, originX) ?? undefined, anchorDay: day } : {}),
+        ...(a.extra ? { anchorX: a.anchorX, anchorDay: a.anchorDay } : {}),
       })
     },
     onPointerUp(e) {
       const a = ref.current
       if (!a || !ok(e)) return
-      const day = dayFor(e)
       set(null)
-      const final = day ? { ...a.state, current: day } : a.state
+      // commit the day the ghost and label showed, not one recomputed on a rescaled axis
+      const final = a.state
       if (isGanttClick(final)) return
       const p = proposeGantt(scheduleRef.current, final)
       if (p) commit(scheduleRef.current, final, p)

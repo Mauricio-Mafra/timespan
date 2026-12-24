@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { type Ref, useLayoutEffect } from 'react'
 import { formatDay, formatRange, t } from '../../i18n/i18n'
 import { daysBetween } from '../../model/dates'
 import type { Locale, Schedule } from '../../model/types'
@@ -50,7 +50,9 @@ export default function GanttView({
   const laneH = lines * LANE_LINE_H + (lines > 0 ? 4 : 0)
   const bodyTop = AXIS_H + laneH
   const g = computeGantt(schedule, locale, { ...opts, axisHeight: bodyTop })
-  drag.layoutRef.current = g
+  useLayoutEffect(() => {
+    drag.layoutRef.current = g
+  })
 
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN

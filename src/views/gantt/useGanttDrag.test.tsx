@@ -10,6 +10,7 @@ import GanttView from './GanttView'
 
 const LABEL_W = 260
 const DAY_W = (W - 2 * MARGIN - LABEL_W) / 30 // the seed spans November: 30 days
+const DAY_W_EXTRA = (W - 2 * MARGIN - LABEL_W) / 61 // with the extra month: Nov + Dec
 
 function seed(): Schedule {
   const s = selectActive(appStore.getState())
@@ -69,6 +70,7 @@ function up(clientX: number, init: object = mouse) {
 const active = () => selectActive(appStore.getState())
 const phases = () => active().phases
 const omit = () => container.querySelectorAll('[data-export="omit"]').length
+const ghostLabel = () => container.querySelector('[data-ghost-label]')?.textContent
 const months = () => container.querySelectorAll('[data-month-label]').length
 
 beforeEach(() => {
@@ -234,10 +236,30 @@ describe('gantt drag', () => {
     expect(months()).toBe(before)
     moveTo(dayX('2026-11-30'))
     expect(months()).toBe(before + 1)
-    moveTo(dayX('2026-11-25'))
+    // the axis now spans 61 days: five new-scale days left of the last day is Nov 25
+    moveTo(dayX('2026-11-30') - 4.5 * DAY_W_EXTRA)
     expect(months()).toBe(before + 1)
+    expect(ghostLabel()).toBe(formatRange('2026-11-20', '2026-12-05', 'en'))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(months()).toBe(before)
+  })
+
+  it('releasing on the last day commits that day, not one on the rescaled axis', () => {
+    down(bar('b'), dayX('2026-11-20'))
+    moveTo(dayX('2026-11-30'))
+    const shown = ghostLabel()
+    moveTo(dayX('2026-11-30') + 1)
+    moveTo(dayX('2026-11-30') + 1)
+    expect(ghostLabel()).toBe(shown)
+    up(dayX('2026-11-30') + 1)
+    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-25', '2026-12-10'])
+  })
+
+  it('releasing at the same x as the last move saves the shown day', () => {
+    down(bar('b'), dayX('2026-11-20'))
+    moveTo(dayX('2026-11-30'))
+    up(dayX('2026-11-30'))
+    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-25', '2026-12-10'])
   })
 
   it('a stale target shows no ghost and commits nothing', () => {
