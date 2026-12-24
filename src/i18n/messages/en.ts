@@ -1,5 +1,5 @@
 export const en = {
-  'app.title': 'timespan',
+  'app.title': 'Timespan',
   'phase.defaultName': 'Phase {n}',
   'task.defaultName': 'Task {n}',
   'milestone.defaultName': 'Milestone',

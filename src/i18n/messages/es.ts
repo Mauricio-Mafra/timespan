@@ -1,7 +1,7 @@
 import type { MessageKey } from './en'
 
 export const es: Record<MessageKey, string> = {
-  'app.title': 'timespan',
+  'app.title': 'Timespan',
   'phase.defaultName': 'Fase {n}',
   'task.defaultName': 'Tarea {n}',
   'milestone.defaultName': 'Hito',
