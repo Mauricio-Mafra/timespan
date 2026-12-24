@@ -4,6 +4,7 @@ import { renderableSchedule } from '../model/validate'
 import { selectActive, useStore } from '../store/store'
 import CalendarView from '../views/calendar/CalendarView'
 import GanttView from '../views/gantt/GanttView'
+import ExportButtons from './ExportButtons'
 
 const VIEWS = ['calendar', 'gantt'] as const
 type View = (typeof VIEWS)[number]
@@ -54,7 +55,13 @@ export default function PreviewPane() {
             </button>
           ))}
         </div>
-        <div className="preview-actions" data-slot="export" />
+        <ExportButtons
+          svgRef={svgRef}
+          view={view}
+          title={active.title}
+          locale={locale}
+          disabled={empty}
+        />
       </div>
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(view)} className="preview-panel">
         {empty ? (

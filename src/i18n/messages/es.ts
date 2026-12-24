@@ -55,4 +55,9 @@ export const es: Record<MessageKey, string> = {
   'phase.expand': 'Expandir tareas de {name}',
   'phase.collapse': 'Contraer tareas de {name}',
   'tasks.label': 'Tareas de {name}',
+  'export.png': 'PNG',
+  'export.pdf': 'PDF',
+  'export.pngLabel': 'Exportar como PNG',
+  'export.pdfLabel': 'Exportar como PDF',
+  'export.error': 'Error al exportar. Inténtalo de nuevo.',
 }

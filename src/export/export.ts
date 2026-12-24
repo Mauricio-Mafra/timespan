@@ -67,7 +67,13 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   })
 }
 
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()))
+// rAF never fires in background tabs, so race it with a timer to guarantee resolution.
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    const done = () => resolve()
+    requestAnimationFrame(done)
+    setTimeout(done, 100)
+  })
 
 export async function svgToPng(svg: SVGSVGElement, scale = 2): Promise<Blob> {
   const { w, h } = viewBoxSize(svg)
