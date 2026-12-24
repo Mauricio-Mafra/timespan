@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from 'react'
 import { t } from '../i18n/i18n'
 import { exceedsMaxSpan, renderableSchedule } from '../model/validate'
-import { selectActive, useStore } from '../store/store'
+import { selectActive, selectLocale, useStore } from '../store/store'
 import CalendarView from '../views/calendar/CalendarView'
 import GanttView from '../views/gantt/GanttView'
 import ExportButtons from './ExportButtons'
@@ -12,7 +12,7 @@ type View = (typeof VIEWS)[number]
 export default function PreviewPane() {
   const id = useId()
   const active = useStore(selectActive)
-  const locale = active.locale
+  const locale = useStore(selectLocale)
   const [view, setView] = useState<View>('calendar')
   const svgRef = useRef<SVGSVGElement>(null)
   const schedule = useMemo(() => renderableSchedule(active), [active])
@@ -71,9 +71,9 @@ export default function PreviewPane() {
             {t(locale, tooLong ? 'preview.tooLong' : 'preview.empty')}
           </p>
         ) : view === 'calendar' ? (
-          <CalendarView schedule={schedule} ref={svgRef} />
+          <CalendarView schedule={schedule} locale={locale} ref={svgRef} />
         ) : (
-          <GanttView schedule={schedule} ref={svgRef} />
+          <GanttView schedule={schedule} locale={locale} ref={svgRef} />
         )}
       </div>
     </div>

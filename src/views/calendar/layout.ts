@@ -1,6 +1,6 @@
 import { formatDay, formatRange, monthLabel, weekdayLabels } from '../../i18n/i18n'
 import { eachDay, parseDay, toISODay } from '../../model/dates'
-import type { ISODate, Schedule } from '../../model/types'
+import type { ISODate, Locale, Schedule } from '../../model/types'
 
 export interface CalendarDay {
   date: ISODate
@@ -27,8 +27,8 @@ export interface CalendarLayout {
 }
 
 /** `s` must already be renderable (valid dates, end >= start). */
-export function computeCalendar(s: Schedule): CalendarLayout {
-  const weekdays = weekdayLabels(s.locale, s.weekStartsOn)
+export function computeCalendar(s: Schedule, locale: Locale): CalendarLayout {
+  const weekdays = weekdayLabels(locale, s.weekStartsOn)
   const dates: ISODate[] = []
   for (const p of s.phases) {
     dates.push(p.start, p.end)
@@ -79,7 +79,7 @@ export function computeCalendar(s: Schedule): CalendarLayout {
     while (slots.length % 7 !== 0) slots.push(null)
     const weeks: (CalendarDay | null)[][] = []
     for (let i = 0; i < slots.length; i += 7) weeks.push(slots.slice(i, i + 7))
-    months.push({ year: y, month0: mo, label: monthLabel(y, mo, s.locale), weeks })
+    months.push({ year: y, month0: mo, label: monthLabel(y, mo, locale), weeks })
     mo++
     if (mo > 11) {
       mo = 0
@@ -92,7 +92,7 @@ export function computeCalendar(s: Schedule): CalendarLayout {
     kind: 'phase',
     label: p.name,
     color: p.color,
-    range: formatRange(p.start, p.end, s.locale),
+    range: formatRange(p.start, p.end, locale),
   }))
   for (const m of [...s.milestones].sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
@@ -101,7 +101,7 @@ export function computeCalendar(s: Schedule): CalendarLayout {
     legend.push({
       kind: 'milestone',
       label: m.name,
-      range: formatDay(m.date, s.locale, d !== null && d.getFullYear() !== firstYear),
+      range: formatDay(m.date, locale, d !== null && d.getFullYear() !== firstYear),
     })
   }
   return { weekdays, months, legend }

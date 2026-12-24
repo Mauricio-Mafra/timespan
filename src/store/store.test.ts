@@ -1,15 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { todayISO } from '../model/dates'
 import { sampleSchedule } from '../model/samples'
 import type { AppData } from './persistence'
-import { createAppStore, selectActive } from './store'
+import { createAppStore, freshData, selectActive, selectLocale } from './store'
 
 function fresh() {
   const s = sampleSchedule('en')
   s.id = 'a'
   s.phases = []
   s.milestones = []
-  const d: AppData = { version: 1, schedules: { a: s }, order: ['a'], activeId: 'a' }
+  const d: AppData = { version: 1, schedules: { a: s }, order: ['a'], activeId: 'a', locale: 'en' }
   return createAppStore(d)
 }
 
@@ -151,12 +151,28 @@ describe('schedules', () => {
   })
   it('updateSettings patches the active schedule', () => {
     const store = fresh()
-    store.getState().updateSettings({ title: 'T', locale: 'fr', weekStartsOn: 0 })
-    expect(selectActive(store.getState())).toMatchObject({
-      title: 'T',
-      locale: 'fr',
-      weekStartsOn: 0,
-    })
+    store.getState().updateSettings({ title: 'T', weekStartsOn: 0 })
+    expect(selectActive(store.getState())).toMatchObject({ title: 'T', weekStartsOn: 0 })
+  })
+  it('setLocale changes the app language, not the schedules', () => {
+    const store = fresh()
+    const before = store.getState().schedules
+    store.getState().setLocale('fr')
+    expect(selectLocale(store.getState())).toBe('fr')
+    expect(store.getState().schedules).toBe(before)
+    expect('locale' in selectActive(store.getState())).toBe(false)
+  })
+  it('a new schedule inherits nothing language-related', () => {
+    const store = fresh()
+    store.getState().setLocale('es')
+    const id = store.getState().createSchedule()
+    expect('locale' in (store.getState().schedules[id] ?? {})).toBe(false)
+  })
+  it('deleting the last schedule seeds a sample in the app language', () => {
+    const store = fresh()
+    store.getState().setLocale('fr')
+    store.getState().deleteSchedule('a')
+    expect(selectActive(store.getState()).title).toBe(sampleSchedule('fr').title)
   })
   it('importSchedule assigns a new id and becomes active', () => {
     const store = fresh()
@@ -178,9 +194,9 @@ function addDay(s: string, n: number): string {
 }
 
 describe('localized defaults', () => {
-  it('names new phases, tasks and milestones in the active schedule locale', () => {
+  it('names new phases, tasks and milestones in the app locale', () => {
     const store = fresh()
-    store.getState().updateSettings({ locale: 'pt-BR' })
+    store.getState().setLocale('pt-BR')
     store.getState().addPhase()
     store.getState().addPhase()
     const p3 = store.getState().addPhase()
@@ -193,12 +209,28 @@ describe('localized defaults', () => {
   })
   it('uses French names', () => {
     const store = fresh()
-    store.getState().updateSettings({ locale: 'fr' })
+    store.getState().setLocale('fr')
     const p = store.getState().addPhase()
     store.getState().addTask(p)
     store.getState().addMilestone()
     const s = selectActive(store.getState())
     expect(s.phases[0]?.tasks[0]?.name).toBe('Tâche 1')
     expect(s.milestones[0]?.name).toBe('Jalon')
+  })
+})
+
+describe('initial language', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it.each([
+    ['pt-PT', 'pt-BR'],
+    ['es-MX', 'es'],
+    ['fr-CA', 'fr'],
+    ['en-GB', 'en'],
+    ['de-DE', 'en'],
+  ])('fresh data from navigator.language %s uses %s', (lang, expected) => {
+    vi.stubGlobal('navigator', { language: lang })
+    const d = freshData()
+    expect(d.locale).toBe(expected)
+    expect(Object.values(d.schedules)[0]?.title).toBe(sampleSchedule(expected as 'en').title)
   })
 })

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { t } from '../i18n/i18n'
 import { PALETTE } from '../model/palette'
-import { selectActive, useStore } from '../store/store'
+import { selectActive, selectLocale, useStore } from '../store/store'
 import { describedBy, IssueMessages, RowHeader, useIssues } from './shared'
 import TaskTable from './TaskTable'
 
 export default function PhaseTable() {
-  const locale = useStore((s) => selectActive(s).locale)
+  const locale = useStore(selectLocale)
   const phases = useStore((s) => selectActive(s).phases)
   const addPhase = useStore((s) => s.addPhase)
   const updatePhase = useStore((s) => s.updatePhase)

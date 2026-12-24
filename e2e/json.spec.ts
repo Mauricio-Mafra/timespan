@@ -28,7 +28,9 @@ test('downloads the schedule as JSON and reopens it after deleting', async ({ pa
   ])
   expect(download.suggestedFilename()).toBe('roundtrip-42-schedule.json')
   const path = (await download.path()) as string
-  expect(JSON.parse(readFileSync(path, 'utf8')).title).toBe(MARKER)
+  const exported = JSON.parse(readFileSync(path, 'utf8'))
+  expect(exported.title).toBe(MARKER)
+  expect(exported).not.toHaveProperty('locale')
 
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   // Deleting the last schedule leaves a fresh one behind.

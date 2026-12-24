@@ -1,6 +1,6 @@
 import type { Ref } from 'react'
 import { formatRange, t } from '../../i18n/i18n'
-import type { Schedule } from '../../model/types'
+import type { Locale, Schedule } from '../../model/types'
 import { truncateToWidth } from '../calendar/textMetrics'
 import { shade, tint } from '../shared/color'
 import { Diamond } from '../shared/Diamond'
@@ -25,23 +25,24 @@ const MONTH_LINE = '#DBE4F0'
 
 export default function GanttView({
   schedule,
+  locale,
   ref,
 }: {
   schedule: Schedule
+  locale: Locale
   ref?: Ref<SVGSVGElement>
 }) {
   const opts = { width: CHART_W, labelWidth: LABEL_W, rowHeight: ROW_H }
   // x positions do not depend on the axis height, so lay out once to place the labels
-  const { milestones } = computeGantt(schedule, { ...opts, axisHeight: AXIS_H })
+  const { milestones } = computeGantt(schedule, locale, { ...opts, axisHeight: AXIS_H })
   const { placed, lines } = placeMilestoneLabels(milestones, CHART_W, MILESTONE_SIZE)
   const laneH = lines * LANE_LINE_H + (lines > 0 ? 4 : 0)
   const bodyTop = AXIS_H + laneH
-  const g = computeGantt(schedule, { ...opts, axisHeight: bodyTop })
+  const g = computeGantt(schedule, locale, { ...opts, axisHeight: bodyTop })
 
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
   const height = Math.ceil(top + g.height + MARGIN)
-  const locale = schedule.locale
 
   // rows are phases then their tasks, so ranges line up with g.rows by index
   const ranges = schedule.phases.flatMap((p) => [

@@ -1,6 +1,6 @@
 import { useStore as useZustand } from 'zustand'
 import { createStore } from 'zustand/vanilla'
-import { t } from '../i18n/i18n'
+import { detectLocale, t } from '../i18n/i18n'
 import { addDaysISO, parseDay, todayISO } from '../model/dates'
 import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
@@ -14,7 +14,8 @@ export interface Actions {
   duplicateSchedule(id: string): string
   deleteSchedule(id: string): void
   setActive(id: string): void
-  updateSettings(patch: Partial<Pick<Schedule, 'title' | 'locale' | 'weekStartsOn'>>): void
+  setLocale(locale: Locale): void
+  updateSettings(patch: Partial<Pick<Schedule, 'title' | 'weekStartsOn'>>): void
   addPhase(): string
   updatePhase(id: string, patch: Partial<Omit<Phase, 'id' | 'tasks'>>): void
   removePhase(id: string): void
@@ -31,17 +32,6 @@ export interface Actions {
 
 export type AppState = AppData & Actions
 
-const SUPPORTED: readonly Locale[] = ['pt-BR', 'en', 'es', 'fr']
-
-function detectLocale(): Locale {
-  const lang = typeof navigator === 'undefined' ? '' : (navigator.language ?? '')
-  if (lang.toLowerCase().startsWith('pt')) return 'pt-BR'
-  const exact = SUPPORTED.find((l) => l.toLowerCase() === lang.toLowerCase())
-  if (exact) return exact
-  const base = lang.slice(0, 2).toLowerCase()
-  return SUPPORTED.find((l) => l === base) ?? 'en'
-}
-
 const newId = () => crypto.randomUUID()
 const nowISO = () => new Date().toISOString()
 
@@ -50,9 +40,12 @@ function seedSchedule(locale: Locale): Schedule {
 }
 
 export function freshData(): AppData {
-  const s = seedSchedule(detectLocale())
-  return { version: 1, schedules: { [s.id]: s }, order: [s.id], activeId: s.id }
+  const locale = detectLocale()
+  const s = seedSchedule(locale)
+  return { version: 1, schedules: { [s.id]: s }, order: [s.id], activeId: s.id, locale }
 }
+
+export const selectLocale = (state: AppData): Locale => state.locale
 
 export const selectActive = (state: AppData): Schedule => {
   const s = state.schedules[state.activeId]
@@ -105,7 +98,6 @@ export function createAppStore(initial: AppData) {
           version: 1,
           id,
           title: '',
-          locale: active().locale,
           weekStartsOn: active().weekStartsOn,
           phases: [],
           milestones: [],
@@ -127,7 +119,7 @@ export function createAppStore(initial: AppData) {
           const idx = st.order.indexOf(id)
           const order = st.order.filter((x) => x !== id)
           if (order.length === 0) {
-            const s = seedSchedule(_removed.locale)
+            const s = seedSchedule(st.locale)
             return { schedules: { [s.id]: s }, order: [s.id], activeId: s.id }
           }
           const activeId =
@@ -137,6 +129,9 @@ export function createAppStore(initial: AppData) {
       },
       setActive(id) {
         if (get().schedules[id]) set({ activeId: id })
+      },
+      setLocale(locale) {
+        set({ locale })
       },
       updateSettings(patch) {
         edit((s) => ({ ...s, ...patch }))
@@ -150,7 +145,7 @@ export function createAppStore(initial: AppData) {
         const n = s.phases.length + 1
         const phase: Phase = {
           id,
-          name: t(s.locale, 'phase.defaultName', { n }),
+          name: t(get().locale, 'phase.defaultName', { n }),
           start,
           end: addDaysISO(start, 13),
           color: PALETTE[s.phases.length % PALETTE.length] as string,
@@ -183,7 +178,7 @@ export function createAppStore(initial: AppData) {
         const start = parseDay(phase.start) ? phase.start : todayISO()
         const task: Task = {
           id,
-          name: t(active().locale, 'task.defaultName', { n: phase.tasks.length + 1 }),
+          name: t(get().locale, 'task.defaultName', { n: phase.tasks.length + 1 }),
           start,
           end: addDaysISO(start, 4),
         }
@@ -217,7 +212,10 @@ export function createAppStore(initial: AppData) {
         const date = shiftOrToday(last?.end, 0)
         edit((x) => ({
           ...x,
-          milestones: [...x.milestones, { id, name: t(s.locale, 'milestone.defaultName'), date }],
+          milestones: [
+            ...x.milestones,
+            { id, name: t(get().locale, 'milestone.defaultName'), date },
+          ],
         }))
         return id
       },

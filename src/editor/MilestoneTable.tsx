@@ -1,9 +1,9 @@
 import { t } from '../i18n/i18n'
-import { selectActive, useStore } from '../store/store'
+import { selectActive, selectLocale, useStore } from '../store/store'
 import { describedBy, IssueMessages, RowHeader, useIssues } from './shared'
 
 export default function MilestoneTable() {
-  const locale = useStore((s) => selectActive(s).locale)
+  const locale = useStore(selectLocale)
   const milestones = useStore((s) => selectActive(s).milestones)
   const addMilestone = useStore((s) => s.addMilestone)
   const updateMilestone = useStore((s) => s.updateMilestone)

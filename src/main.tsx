@@ -24,7 +24,7 @@ if (storage) {
   })
   // Last writer wins across tabs. Autosave skips writes identical to what is stored, so
   // applying a remote change cannot ping-pong between tabs. Each tab keeps its own active
-  // schedule while that schedule still exists.
+  // schedule while that schedule still exists; the language is shared.
   window.addEventListener('storage', (e) => {
     if (e.storageArea !== storage || e.key !== STORAGE_KEY || !e.newValue) return
     const data = loadData(storage)
@@ -32,7 +32,8 @@ if (storage) {
     const cur = appStore.getState()
     // Skip when only activeId differs; otherwise two tabs on different schedules would
     // keep rewriting each other's activeId.
-    const same = (a: Pick<AppData, 'schedules' | 'order'>) => JSON.stringify([a.schedules, a.order])
+    const same = (a: Pick<AppData, 'schedules' | 'order' | 'locale'>) =>
+      JSON.stringify([a.schedules, a.order, a.locale])
     if (same(cur) === same(data)) return
     appStore.setState(cur.activeId in data.schedules ? { ...data, activeId: cur.activeId } : data)
   })

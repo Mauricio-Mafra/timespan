@@ -41,3 +41,22 @@ test('date inputs are wide enough to show a full date at 1280px', async ({ page 
   const overflow = await start.evaluate((el) => el.scrollWidth > el.clientWidth)
   expect(overflow).toBe(false)
 })
+
+test('the French flag switches the UI and calendar to French, and survives a reload', async ({
+  page,
+}) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Français' }).click()
+  await expect(page.getByRole('button', { name: 'Français' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByRole('button', { name: 'Ajouter une phase' })).toBeVisible()
+  await expect(page.getByTestId('calendar-svg')).toContainText('Septembre 2026')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+
+  // autosave is debounced; reloading right away must still keep the language (pagehide flush)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Ajouter une phase' })).toBeVisible()
+  await expect(page.getByTestId('calendar-svg')).toContainText('Septembre 2026')
+})

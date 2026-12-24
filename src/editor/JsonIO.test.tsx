@@ -6,7 +6,7 @@ import JsonIO from './JsonIO'
 
 beforeEach(() => {
   appStore.setState(freshData())
-  appStore.getState().updateSettings({ locale: 'en' })
+  appStore.getState().setLocale('en')
 })
 
 const count = () => appStore.getState().order.length
@@ -80,4 +80,15 @@ test('a file over 5 MB is rejected without being read', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('too large')
   expect(text).not.toHaveBeenCalled()
   expect(count()).toBe(before)
+})
+
+test('a legacy file carrying a locale still opens, and the locale is ignored', async () => {
+  const src = selectActive(appStore.getState())
+  render(<JsonIO />)
+  const before = count()
+  await pick(JSON.stringify({ ...src, locale: 'fr', title: 'Old file' }))
+  await waitFor(() => expect(count()).toBe(before + 1))
+  expect(selectActive(appStore.getState()).title).toBe('Old file')
+  expect('locale' in selectActive(appStore.getState())).toBe(false)
+  expect(appStore.getState().locale).toBe('en')
 })

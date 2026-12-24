@@ -1,18 +1,19 @@
 import { mkdirSync } from 'node:fs'
 import { type Page, test } from '@playwright/test'
 import { sampleSchedule, stressSchedules } from '../../src/model/samples'
-import type { Schedule } from '../../src/model/types'
+import type { Locale, Schedule } from '../../src/model/types'
 
 const OUT = 'test-results/visual'
 const LOCALES = ['pt-BR', 'en', 'es', 'fr'] as const
 
-// Before Feature 8 (JSON import) exists, schedules are seeded through localStorage.
-async function seed(page: Page, schedule: Schedule) {
+// Schedules and the app language are seeded through localStorage.
+async function seed(page: Page, schedule: Schedule, locale: Locale = 'en') {
   const data = {
     version: 1,
     schedules: { [schedule.id]: schedule },
     order: [schedule.id],
     activeId: schedule.id,
+    locale,
   }
   await page.addInitScript(
     (json) => localStorage.setItem('timespan:v1', json),
@@ -32,7 +33,7 @@ async function shoot(page: Page, view: View, name: string) {
 for (const view of ['calendar', 'gantt'] as const) {
   for (const locale of LOCALES) {
     test(`${view} sample ${locale}`, async ({ page }) => {
-      await seed(page, sampleSchedule(locale))
+      await seed(page, sampleSchedule(locale), locale)
       await shoot(page, view, `sample-${locale}`)
     })
   }

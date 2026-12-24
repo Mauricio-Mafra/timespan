@@ -6,7 +6,7 @@ import { appStore, freshData, selectActive } from '../store/store'
 
 beforeEach(() => {
   appStore.setState(freshData())
-  appStore.getState().updateSettings({ locale: 'en' })
+  appStore.getState().setLocale('en')
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -24,19 +24,33 @@ test('changing the title input updates the store', () => {
   expect(active().title).toBe('Launch plan')
 })
 
-test('switching language to French relabels the UI', async () => {
+test('clicking a flag switches the whole UI language', async () => {
   render(<App />)
-  await userEvent.selectOptions(screen.getByLabelText('Language'), 'fr')
-  expect(active().locale).toBe('fr')
-  expect(screen.getByLabelText('Titre')).toBeInTheDocument()
-  expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+  const group = screen.getByRole('group', { name: 'Language' })
+  expect(within(group).getByRole('button', { name: 'English' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await userEvent.click(within(group).getByRole('button', { name: 'Español' }))
+  expect(appStore.getState().locale).toBe('es')
+  expect(screen.getByRole('button', { name: 'Añadir fase' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add phase' })).not.toBeInTheDocument()
+  const es = screen.getByRole('group', { name: 'Idioma' })
+  expect(within(es).getByRole('button', { name: 'Español' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(within(es).getByRole('button', { name: 'English' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  expect(within(es).getByRole('button', { name: 'Français' })).toHaveAttribute('lang', 'fr')
 })
 
-test('language and week start options are localized/native', () => {
+test('the per-schedule Language select is gone; week start remains', () => {
   render(<App />)
-  const lang = screen.getByLabelText('Language')
-  expect(within(lang).getByRole('option', { name: 'Português (Brasil)' })).toBeInTheDocument()
-  expect(within(lang).getByRole('option', { name: 'Español' })).toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Week starts on')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Week starts on'), { target: { value: '0' } })
   expect(active().weekStartsOn).toBe(0)
 })
@@ -77,7 +91,7 @@ test('delete asks for confirmation', async () => {
 test('syncs <html lang> to the active locale', async () => {
   render(<App />)
   expect(document.documentElement.lang).toBe('en')
-  await userEvent.selectOptions(screen.getByLabelText('Language'), 'pt-BR')
+  await userEvent.click(screen.getByRole('button', { name: 'Português (Brasil)' }))
   expect(document.documentElement.lang).toBe('pt-BR')
 })
 

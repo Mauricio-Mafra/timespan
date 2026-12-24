@@ -1,6 +1,6 @@
 import { shortMonthYear } from '../../i18n/i18n'
 import { daysBetween, parseDay, toISODay } from '../../model/dates'
-import type { ISODate, Schedule } from '../../model/types'
+import type { ISODate, Locale, Schedule } from '../../model/types'
 
 export interface GanttOptions {
   width: number
@@ -38,7 +38,11 @@ export interface GanttLayout {
 const DEFAULTS: GanttOptions = { width: 1123, labelWidth: 260, rowHeight: 28, axisHeight: 48 }
 
 /** `s` must already be renderable (valid dates, end >= start). */
-export function computeGantt(s: Schedule, opts: Partial<GanttOptions> = {}): GanttLayout {
+export function computeGantt(
+  s: Schedule,
+  locale: Locale,
+  opts: Partial<GanttOptions> = {},
+): GanttLayout {
   const { width, labelWidth, rowHeight, axisHeight } = { ...DEFAULTS, ...opts }
   const dates: ISODate[] = []
   for (const p of s.phases) {
@@ -97,7 +101,7 @@ export function computeGantt(s: Schedule, opts: Partial<GanttOptions> = {}): Gan
     if (cursor.getDate() === 1) {
       ticks.push({
         x,
-        label: shortMonthYear(cursor.getFullYear(), cursor.getMonth(), s.locale),
+        label: shortMonthYear(cursor.getFullYear(), cursor.getMonth(), locale),
         major: true,
       })
     } else if (cursor.getDay() === s.weekStartsOn) {
