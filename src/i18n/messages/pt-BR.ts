@@ -2,6 +2,7 @@ import type { MessageKey } from './en'
 
 export const ptBR: Record<MessageKey, string> = {
   'app.title': 'Timespan',
+  'app.language': 'Idioma',
   'phase.defaultName': 'Fase {n}',
   'task.defaultName': 'Tarefa {n}',
   'milestone.defaultName': 'Marco',
@@ -20,7 +21,6 @@ export const ptBR: Record<MessageKey, string> = {
     'Este cronograma abrange mais de 10 anos — encurte-o para ver a pré-visualização',
   'settings.title': 'Configurações do cronograma',
   'settings.titleField': 'Título',
-  'settings.locale': 'Idioma',
   'settings.weekStart': 'A semana começa na',
   'settings.monday': 'Segunda-feira',
   'settings.sunday': 'Domingo',

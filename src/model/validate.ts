@@ -94,8 +94,6 @@ export type ParseResult =
   | { ok: true; schedule: Schedule }
   | { ok: false; error: 'invalid-json' | 'not-a-schedule' | 'unsupported-version' }
 
-const LOCALES: readonly string[] = ['pt-BR', 'en', 'es', 'fr']
-
 type Rec = Record<string, unknown>
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isStr = (v: unknown): v is string => typeof v === 'string'
@@ -126,8 +124,6 @@ export function isSchedule(v: unknown): v is Schedule {
     v.version === 1 &&
     isStr(v.id) &&
     isStr(v.title) &&
-    isStr(v.locale) &&
-    LOCALES.includes(v.locale) &&
     (v.weekStartsOn === 0 || v.weekStartsOn === 1) &&
     isStr(v.updatedAt) &&
     Array.isArray(v.phases) &&
@@ -164,7 +160,6 @@ export function sanitizeSchedule(v: Schedule): Schedule {
     version: 1,
     id: v.id,
     title: v.title,
-    locale: v.locale,
     weekStartsOn: v.weekStartsOn,
     phases: v.phases.map(pickPhase),
     milestones: v.milestones.map(pickMilestone),

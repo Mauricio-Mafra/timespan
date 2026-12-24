@@ -11,7 +11,7 @@ function findDay(l: CalendarLayout, date: string): CalendarDay | undefined {
 
 describe('computeCalendar', () => {
   const s = sampleSchedule('pt-BR')
-  const l = computeCalendar(s)
+  const l = computeCalendar(s, 'pt-BR')
 
   it('spans Sep-Dec 2026 with localized labels', () => {
     expect(l.months.map((m) => m.label)).toEqual([
@@ -45,7 +45,7 @@ describe('computeCalendar', () => {
   })
 
   it('weekStartsOn 0 puts Sep 1 on Tuesday', () => {
-    const l0 = computeCalendar({ ...s, weekStartsOn: 0 })
+    const l0 = computeCalendar({ ...s, weekStartsOn: 0 }, 'pt-BR')
     const w1 = l0.months[0]?.weeks[0]?.map((d) => d?.day ?? null)
     expect(w1).toEqual([null, null, 1, 2, 3, 4, 5])
     expect(l0.weekdays[0]).toBe('Dom')
@@ -53,14 +53,14 @@ describe('computeCalendar', () => {
 
   it('overlap days have colors in phase order', () => {
     const o = stressSchedules.overlap
-    const lo = computeCalendar(o)
+    const lo = computeCalendar(o, 'pt-BR')
     const colors = o.phases.map((p) => p.color)
     expect(findDay(lo, '2026-09-24')?.phaseColors).toEqual([colors[0], colors[1]])
     expect(findDay(lo, '2026-09-27')?.phaseColors).toEqual([colors[0], colors[1], colors[2]])
   })
 
   it('year boundary lists months in order', () => {
-    const ly = computeCalendar({ ...stressSchedules.yearBoundary, locale: 'pt-BR' })
+    const ly = computeCalendar(stressSchedules.yearBoundary, 'pt-BR')
     expect(ly.months.map((m) => m.label)).toEqual([
       'Novembro 2026',
       'Dezembro 2026',
@@ -86,15 +86,13 @@ describe('computeCalendar', () => {
 
   it('milestone legend range uses the locale year pattern when the year differs', () => {
     const find = (loc: 'pt-BR' | 'en') =>
-      computeCalendar({ ...stressSchedules.yearBoundary, locale: loc }).legend.find(
-        (e) => e.kind === 'milestone',
-      )
+      computeCalendar(stressSchedules.yearBoundary, loc).legend.find((e) => e.kind === 'milestone')
     expect(find('pt-BR')?.range).toBe('1 de janeiro de 2027')
     expect(find('en')?.range).toBe('January 1, 2027')
   })
 
   it('empty schedule', () => {
-    const e = computeCalendar(stressSchedules.empty)
+    const e = computeCalendar(stressSchedules.empty, 'pt-BR')
     expect(e.months).toEqual([])
     expect(e.legend).toEqual([])
     expect(e.weekdays).toHaveLength(7)

@@ -2,14 +2,14 @@ import { type ChangeEvent, useState } from 'react'
 import { downloadBlob, exportFilename } from '../export/export'
 import { t } from '../i18n/i18n'
 import { parseScheduleJson } from '../model/validate'
-import { appStore, selectActive, useStore } from '../store/store'
+import { appStore, selectActive, selectLocale, useStore } from '../store/store'
 
 const MAX_BYTES = 5 * 1024 * 1024
 
 type JsonError = 'too-large' | 'invalid-json' | 'not-a-schedule' | 'unsupported-version'
 
 export default function JsonIO() {
-  const locale = useStore((s) => selectActive(s).locale)
+  const locale = useStore(selectLocale)
   const [error, setError] = useState<JsonError | null>(null)
 
   const onDownload = () => {

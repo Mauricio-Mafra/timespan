@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach } from 'vitest'
 import { appStore, freshData, selectActive } from '../store/store'
@@ -6,7 +6,7 @@ import PreviewPane from './PreviewPane'
 
 beforeEach(() => {
   appStore.setState(freshData())
-  appStore.getState().updateSettings({ locale: 'en' })
+  appStore.getState().setLocale('en')
 })
 
 function clearAll() {
@@ -63,4 +63,14 @@ test('a schedule spanning more than 10 years shows tooLong and disables export',
   expect(screen.getByText(/spans more than 10 years/)).toBeInTheDocument()
   expect(screen.queryByTestId('calendar-svg')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /png/i })).toBeDisabled()
+})
+
+test('views render month names in the app language and follow changes', () => {
+  render(<PreviewPane />)
+  const svg = () => screen.getByTestId('calendar-svg')
+  expect(svg()).toHaveTextContent('September 2026')
+  act(() => appStore.getState().setLocale('es'))
+  expect(svg()).toHaveTextContent('Septiembre 2026')
+  act(() => appStore.getState().setLocale('fr'))
+  expect(svg()).toHaveTextContent('Septembre 2026')
 })

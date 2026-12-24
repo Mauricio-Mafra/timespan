@@ -1,12 +1,12 @@
 import { useId } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { t } from '../i18n/i18n'
-import { selectActive, useStore } from '../store/store'
+import { selectLocale, useStore } from '../store/store'
 import JsonIO from './JsonIO'
 
 export default function ScheduleList() {
   const headingId = useId()
-  const locale = useStore((s) => selectActive(s).locale)
+  const locale = useStore(selectLocale)
   const activeId = useStore((s) => s.activeId)
   const order = useStore((s) => s.order)
   const titles = useStore(useShallow((s) => s.order.map((id) => s.schedules[id]?.title ?? '')))

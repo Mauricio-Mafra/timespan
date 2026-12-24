@@ -1,19 +1,11 @@
 import { useId } from 'react'
 import { t } from '../i18n/i18n'
-import type { Locale } from '../model/types'
-import { selectActive, useStore } from '../store/store'
-
-const LANGUAGES: { value: Locale; name: string }[] = [
-  { value: 'pt-BR', name: 'Português (Brasil)' },
-  { value: 'en', name: 'English' },
-  { value: 'es', name: 'Español' },
-  { value: 'fr', name: 'Français' },
-]
+import { selectActive, selectLocale, useStore } from '../store/store'
 
 export default function ScheduleSettings() {
   const id = useId()
   const title = useStore((s) => selectActive(s).title)
-  const locale = useStore((s) => selectActive(s).locale)
+  const locale = useStore(selectLocale)
   const weekStartsOn = useStore((s) => selectActive(s).weekStartsOn)
   const updateSettings = useStore((s) => s.updateSettings)
 
@@ -30,20 +22,6 @@ export default function ScheduleSettings() {
         />
       </div>
       <div className="field-row">
-        <div className="field">
-          <label htmlFor={`${id}-locale`}>{t(locale, 'settings.locale')}</label>
-          <select
-            id={`${id}-locale`}
-            value={locale}
-            onChange={(e) => updateSettings({ locale: e.target.value as Locale })}
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.value} value={l.value}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="field">
           <label htmlFor={`${id}-week`}>{t(locale, 'settings.weekStart')}</label>
           <select

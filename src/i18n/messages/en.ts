@@ -1,5 +1,6 @@
 export const en = {
   'app.title': 'Timespan',
+  'app.language': 'Language',
   'phase.defaultName': 'Phase {n}',
   'task.defaultName': 'Task {n}',
   'milestone.defaultName': 'Milestone',
@@ -17,7 +18,6 @@ export const en = {
   'preview.tooLong': 'This schedule spans more than 10 years — shorten it to see the preview',
   'settings.title': 'Schedule settings',
   'settings.titleField': 'Title',
-  'settings.locale': 'Language',
   'settings.weekStart': 'Week starts on',
   'settings.monday': 'Monday',
   'settings.sunday': 'Sunday',

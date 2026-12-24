@@ -1,4 +1,5 @@
-import type { Schedule } from '../model/types'
+import { detectLocale, isLocale } from '../i18n/i18n'
+import type { Locale, Schedule } from '../model/types'
 import { isSchedule, sanitizeSchedule } from '../model/validate'
 
 export interface AppData {
@@ -6,6 +7,7 @@ export interface AppData {
   schedules: Record<string, Schedule>
   order: string[]
   activeId: string
+  locale: Locale
 }
 
 export const STORAGE_KEY = 'timespan:v1'
@@ -41,6 +43,9 @@ export function loadData(storage: Storage): AppData | null {
     if (raw === null) return null
     const v: unknown = JSON.parse(raw)
     if (!isAppData(v)) return null
+    // Older data kept the language per schedule: adopt the active schedule's.
+    const legacy = (v.schedules[v.activeId] as { locale?: unknown }).locale
+    const stored = (v as { locale?: unknown }).locale
     return {
       version: 1,
       schedules: Object.fromEntries(
@@ -48,6 +53,7 @@ export function loadData(storage: Storage): AppData | null {
       ),
       order: repairOrder(v.order, Object.keys(v.schedules)),
       activeId: v.activeId,
+      locale: isLocale(stored) ? stored : isLocale(legacy) ? legacy : detectLocale(),
     }
   } catch {
     return null
@@ -79,9 +85,9 @@ export function startAutosave(store: Saveable, storage: Storage, delayMs = 500):
     clearTimeout(timer)
     if (!pending) return
     pending = false
-    const { version, schedules, order, activeId } = store.getState()
+    const { version, schedules, order, activeId, locale } = store.getState()
     try {
-      const json = JSON.stringify({ version, schedules, order, activeId })
+      const json = JSON.stringify({ version, schedules, order, activeId, locale })
       // Skip identical writes so cross-tab sync cannot echo back and forth.
       if (storage.getItem(STORAGE_KEY) !== json) storage.setItem(STORAGE_KEY, json)
     } catch {

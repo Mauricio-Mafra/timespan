@@ -200,3 +200,12 @@ describe('half-typed years and span cap', () => {
     expect(clean.phases[0]?.color).toMatch(/^#[0-9A-F]{6}$/)
   })
 })
+
+test('legacy per-schedule locale is accepted and stripped', () => {
+  const legacy = { ...sampleSchedule('fr'), locale: 'fr' }
+  const r = parseScheduleJson(JSON.stringify(legacy))
+  expect(r.ok).toBe(true)
+  if (r.ok) expect('locale' in r.schedule).toBe(false)
+  // an unknown legacy value is ignored too, not a reason to reject
+  expect(parseScheduleJson(JSON.stringify({ ...legacy, locale: 'xx' })).ok).toBe(true)
+})

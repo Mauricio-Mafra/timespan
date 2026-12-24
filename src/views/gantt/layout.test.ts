@@ -5,7 +5,7 @@ import { computeGantt } from './layout'
 
 describe('computeGantt', () => {
   const s = sampleSchedule('pt-BR')
-  const l = computeGantt(s)
+  const l = computeGantt(s, 'pt-BR')
   const labelWidth = 260
   const rangeStart = '2026-09-01'
   const xOf = (d: string) => labelWidth + daysBetween(rangeStart, d) * l.dayWidth
@@ -43,7 +43,7 @@ describe('computeGantt', () => {
   })
 
   it('year boundary has a major Jan 2027 tick', () => {
-    const y = computeGantt(stressSchedules.yearBoundary)
+    const y = computeGantt(stressSchedules.yearBoundary, 'pt-BR')
     expect(y.ticks.some((t) => t.major && t.label === 'Jan 2027')).toBe(true)
   })
 
@@ -66,13 +66,18 @@ describe('computeGantt', () => {
   })
 
   it('honors options', () => {
-    const o = computeGantt(s, { width: 1000, labelWidth: 100, rowHeight: 20, axisHeight: 30 })
+    const o = computeGantt(s, 'pt-BR', {
+      width: 1000,
+      labelWidth: 100,
+      rowHeight: 20,
+      axisHeight: 30,
+    })
     expect(o.dayWidth).toBeCloseTo(900 / 122)
     expect(o.height).toBe(30 + o.rows.length * 20)
   })
 
   it('empty schedule has no rows and no NaN', () => {
-    expect(computeGantt(stressSchedules.empty)).toEqual({
+    expect(computeGantt(stressSchedules.empty, 'pt-BR')).toEqual({
       rows: [],
       ticks: [],
       milestones: [],

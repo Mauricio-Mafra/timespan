@@ -2,6 +2,7 @@ import type { MessageKey } from './en'
 
 export const es: Record<MessageKey, string> = {
   'app.title': 'Timespan',
+  'app.language': 'Idioma',
   'phase.defaultName': 'Fase {n}',
   'task.defaultName': 'Tarea {n}',
   'milestone.defaultName': 'Hito',
@@ -19,7 +20,6 @@ export const es: Record<MessageKey, string> = {
   'preview.tooLong': 'Este cronograma abarca más de 10 años: acórtalo para ver la vista previa',
   'settings.title': 'Ajustes del cronograma',
   'settings.titleField': 'Título',
-  'settings.locale': 'Idioma',
   'settings.weekStart': 'La semana empieza el',
   'settings.monday': 'Lunes',
   'settings.sunday': 'Domingo',

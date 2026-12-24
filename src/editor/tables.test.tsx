@@ -7,7 +7,7 @@ import { appStore, freshData, selectActive } from '../store/store'
 
 beforeEach(() => {
   appStore.setState(freshData())
-  appStore.getState().updateSettings({ locale: 'en' })
+  appStore.getState().setLocale('en')
 })
 
 const active = () => selectActive(appStore.getState())
@@ -138,7 +138,7 @@ test('deleting a phase removes it without confirmation', async () => {
 })
 
 test('table labels follow the schedule locale', () => {
-  appStore.getState().updateSettings({ locale: 'pt-BR' })
+  appStore.getState().setLocale('pt-BR')
   render(<App />)
   expect(screen.getByRole('button', { name: 'Adicionar fase' })).toBeInTheDocument()
 })
@@ -199,7 +199,7 @@ test('swatches expose the selected color through aria-pressed', async () => {
 })
 
 test('French renders column and button labels', () => {
-  appStore.getState().updateSettings({ locale: 'fr' })
+  appStore.getState().setLocale('fr')
   render(<App />)
   expect(screen.getByRole('button', { name: 'Ajouter une phase' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Ajouter un jalon' })).toBeInTheDocument()

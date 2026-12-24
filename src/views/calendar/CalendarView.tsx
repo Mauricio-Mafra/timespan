@@ -1,7 +1,7 @@
 import { type Ref, useId } from 'react'
 import { t } from '../../i18n/i18n'
 import { textColorFor } from '../../model/palette'
-import type { Schedule } from '../../model/types'
+import type { Locale, Schedule } from '../../model/types'
 import { Diamond } from '../shared/Diamond'
 import { BORDER, FONT, INK, MARGIN, MUTED, NAVY, TITLE_BAND, W } from '../shared/theme'
 import { type CalendarDay, computeCalendar, type LegendEntry } from './layout'
@@ -155,13 +155,15 @@ function Legend({ entries, y, uid }: { entries: LegendEntry[]; y: number; uid: s
 
 export default function CalendarView({
   schedule,
+  locale,
   ref,
 }: {
   schedule: Schedule
+  locale: Locale
   ref?: Ref<SVGSVGElement>
 }) {
   const uid = `cal${useId().replaceAll(':', '')}`
-  const layout = computeCalendar(schedule)
+  const layout = computeCalendar(schedule, locale)
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
 
@@ -186,7 +188,7 @@ export default function CalendarView({
     <svg
       data-testid="calendar-svg"
       role="img"
-      aria-label={hasTitle ? schedule.title : t(schedule.locale, 'preview.calendar')}
+      aria-label={hasTitle ? schedule.title : t(locale, 'preview.calendar')}
       ref={ref}
       viewBox={`0 0 ${W} ${height}`}
       xmlns="http://www.w3.org/2000/svg"

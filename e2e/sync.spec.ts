@@ -26,3 +26,12 @@ test('edits sync across tabs, each tab keeps its own active schedule', async ({ 
   await a.waitForTimeout(1500)
   expect(await read()).toBe(first)
 })
+
+test('a language change in one tab reaches the other', async ({ context }) => {
+  const a = await context.newPage()
+  await a.goto('./')
+  const b = await context.newPage()
+  await b.goto('./')
+  await a.getByRole('button', { name: 'Español' }).click()
+  await expect(b.getByRole('button', { name: 'Añadir fase' })).toBeVisible()
+})

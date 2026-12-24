@@ -2,6 +2,7 @@ import type { MessageKey } from './en'
 
 export const fr: Record<MessageKey, string> = {
   'app.title': 'Timespan',
+  'app.language': 'Langue',
   'phase.defaultName': 'Phase {n}',
   'task.defaultName': 'Tâche {n}',
   'milestone.defaultName': 'Jalon',
@@ -19,7 +20,6 @@ export const fr: Record<MessageKey, string> = {
   'preview.tooLong': "Ce calendrier couvre plus de 10 ans : raccourcissez-le pour voir l'aperçu",
   'settings.title': 'Paramètres du calendrier',
   'settings.titleField': 'Titre',
-  'settings.locale': 'Langue',
   'settings.weekStart': 'La semaine commence le',
   'settings.monday': 'Lundi',
   'settings.sunday': 'Dimanche',

@@ -10,6 +10,22 @@ import { ptBR } from './messages/pt-BR'
 
 export type { MessageKey }
 
+export const LOCALES: readonly Locale[] = ['pt-BR', 'en', 'es', 'fr']
+
+export function isLocale(v: unknown): v is Locale {
+  return typeof v === 'string' && (LOCALES as readonly string[]).includes(v)
+}
+
+/** Best supported match for the browser language; falls back to English. */
+export function detectLocale(): Locale {
+  const lang = typeof navigator === 'undefined' ? '' : (navigator.language ?? '')
+  if (lang.toLowerCase().startsWith('pt')) return 'pt-BR'
+  const exact = LOCALES.find((l) => l.toLowerCase() === lang.toLowerCase())
+  if (exact) return exact
+  const base = lang.slice(0, 2).toLowerCase()
+  return LOCALES.find((l) => l === base) ?? 'en'
+}
+
 const MESSAGES: Record<Locale, Record<MessageKey, string>> = { 'pt-BR': ptBR, en, es, fr }
 
 const DATE_FNS: Record<Locale, DateFnsLocale> = {

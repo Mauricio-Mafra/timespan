@@ -13,7 +13,7 @@ describe('CalendarView', () => {
   const s = sampleSchedule('pt-BR')
 
   it('renders 4 month headers with localized labels', () => {
-    const { container } = render(<CalendarView schedule={s} />)
+    const { container } = render(<CalendarView locale="pt-BR" schedule={s} />)
     const headers = [...container.querySelectorAll('[data-month-header]')].map((n) => n.textContent)
     expect(headers).toEqual(['Setembro 2026', 'Outubro 2026', 'Novembro 2026', 'Dezembro 2026'])
     const svg = container.querySelector('svg')
@@ -21,20 +21,20 @@ describe('CalendarView', () => {
   })
 
   it('colors a Sunday inside phase 1 and leaves outside days neutral', () => {
-    const { container } = render(<CalendarView schedule={s} />)
+    const { container } = render(<CalendarView locale="pt-BR" schedule={s} />)
     expect(fills(container, '2026-09-20')).toEqual([s.phases[0]?.color])
     expect(fills(container, '2026-09-10')).toEqual([])
   })
 
   it('stripes overlapping phases into equal bands', () => {
     const o = stressSchedules.overlap
-    const { container } = render(<CalendarView schedule={o} />)
+    const { container } = render(<CalendarView locale="pt-BR" schedule={o} />)
     expect(fills(container, '2026-09-25')).toEqual([o.phases[0]?.color, o.phases[1]?.color])
     expect(fills(container, '2026-09-27')).toHaveLength(3)
   })
 
   it('marks milestones and lists the legend with real text', () => {
-    const { container } = render(<CalendarView schedule={s} />)
+    const { container } = render(<CalendarView locale="pt-BR" schedule={s} />)
     expect(container.querySelector('[data-date="2026-11-14"] [data-milestone]')).not.toBeNull()
     const texts = [...container.querySelectorAll('text')].map((n) => n.textContent)
     expect(texts).toContain('14 de setembro – 25 de setembro')
@@ -42,17 +42,17 @@ describe('CalendarView', () => {
   })
 
   it('aria-label is the title, or the localized view name when empty', () => {
-    const a = render(<CalendarView schedule={s} />)
+    const a = render(<CalendarView locale="pt-BR" schedule={s} />)
     expect(a.getByRole('img').getAttribute('aria-label')).toBe(s.title)
     a.unmount()
-    const b = render(<CalendarView schedule={{ ...s, title: '' }} />)
+    const b = render(<CalendarView locale="pt-BR" schedule={{ ...s, title: '' }} />)
     expect(b.getByRole('img').getAttribute('aria-label')).toBe('Calendário')
   })
 
   it('truncates long legend labels and titles to their pixel budget', () => {
     const long = stressSchedules.longNames
     const { container } = render(
-      <CalendarView schedule={{ ...long, title: `${long.title} ${long.title}` }} />,
+      <CalendarView locale="pt-BR" schedule={{ ...long, title: `${long.title} ${long.title}` }} />,
     )
     const labels = [...container.querySelectorAll('[data-legend-entry] text:first-of-type')].map(
       (n) => n.textContent ?? '',
@@ -68,7 +68,7 @@ describe('CalendarView', () => {
   })
 
   it('flows the sample legend on one row', () => {
-    const { container } = render(<CalendarView schedule={s} />)
+    const { container } = render(<CalendarView locale="pt-BR" schedule={s} />)
     const ys = new Set(
       [...container.querySelectorAll('[data-legend-entry] text:first-of-type')].map((n) =>
         n.getAttribute('y'),
@@ -78,7 +78,7 @@ describe('CalendarView', () => {
   })
   it('keeps the milestone diamond clear of two-digit day numbers', () => {
     const m = { ...s, milestones: [{ id: 'm', name: 'M', date: '2026-11-28' }] }
-    const { container } = render(<CalendarView schedule={m} />)
+    const { container } = render(<CalendarView locale="pt-BR" schedule={m} />)
     const g = container.querySelector('[data-date="2026-11-28"]')
     const text = g?.querySelector('text')
     const d = g?.querySelector('[data-milestone]')?.getAttribute('d') ?? ''

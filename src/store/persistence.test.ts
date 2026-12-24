@@ -19,7 +19,7 @@ function memoryStorage(): Storage {
 
 function data(): AppData {
   const s = sampleSchedule('en')
-  return { version: 1, schedules: { [s.id]: s }, order: [s.id], activeId: s.id }
+  return { version: 1, schedules: { [s.id]: s }, order: [s.id], activeId: s.id, locale: 'en' }
 }
 
 describe('loadData', () => {
@@ -61,6 +61,62 @@ describe('loadData', () => {
     const st = memoryStorage()
     st.setItem(STORAGE_KEY, JSON.stringify(d))
     expect(loadData(st)).toEqual(d)
+  })
+  it('migrates old data: the active schedule locale becomes the app locale', () => {
+    const d = data()
+    const { locale: _l, ...rest } = d
+    const old = {
+      ...rest,
+      schedules: { [d.activeId]: { ...d.schedules[d.activeId], locale: 'fr' } },
+    }
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(old))
+    const loaded = loadData(st)
+    expect(loaded?.locale).toBe('fr')
+    expect('locale' in (loaded?.schedules[d.activeId] ?? {})).toBe(false)
+  })
+  it('migrates old data without any valid locale to the detected one', () => {
+    vi.stubGlobal('navigator', { language: 'es-AR' })
+    const d = data()
+    const { locale: _l, ...rest } = d
+    const st = memoryStorage()
+    st.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...rest,
+        schedules: { [d.activeId]: { ...d.schedules[d.activeId], locale: 'xx' } },
+      }),
+    )
+    expect(loadData(st)?.locale).toBe('es')
+    st.setItem(STORAGE_KEY, JSON.stringify(rest))
+    expect(loadData(st)?.locale).toBe('es')
+    vi.unstubAllGlobals()
+  })
+  it('keeps a stored top-level locale over a legacy schedule one', () => {
+    const d = data()
+    const st = memoryStorage()
+    st.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...d,
+        locale: 'pt-BR',
+        schedules: { [d.activeId]: { ...d.schedules[d.activeId], locale: 'fr' } },
+      }),
+    )
+    expect(loadData(st)?.locale).toBe('pt-BR')
+  })
+  it('setLocale is autosaved', () => {
+    vi.useFakeTimers()
+    const st = memoryStorage()
+    const store = createAppStore(data())
+    startAutosave(store, st)
+    store.getState().setLocale('es')
+    vi.advanceTimersByTime(500)
+    const saved = JSON.parse(st.getItem(STORAGE_KEY) ?? '')
+    expect(saved.locale).toBe('es')
+    expect(saved.version).toBe(1)
+    expect(loadData(st)?.locale).toBe('es')
+    vi.useRealTimers()
   })
   it('returns null when storage throws', () => {
     const st = memoryStorage()
