@@ -1,6 +1,6 @@
 # timespan — v1 design
 
-Date: 2026-12-24 · Issue: #1 · Status: awaiting approval
+Date: 2026-12-24 · Issue: #1 · Status: approved 2026-12-24
 
 ## Intent
 
@@ -20,7 +20,7 @@ References (in `assets/`):
 - **Export** each view separately to PNG and PDF (A4 landscape), title and legend included.
 - **Four languages**: pt-BR, English, Spanish, French — chosen per schedule; affects month/weekday names and date formats in the views and exports. Week starts Monday by default.
 - **Persistence without a backend**: autosave to the browser; download/upload a schedule as a JSON file.
-- Static site deployed to **GitHub Pages** from repo `Mauricio-Mafra/timespan` at `https://mauricio-mafra.github.io/timespan/` (Vite `base: '/timespan/'`). The repo is private today; the user will make it public before the deploy feature (Pages on a private repo needs a paid plan).
+- Static site deployed to **GitHub Pages** from repo `Mauricio-Mafra/timespan` at `https://mauricio-mafra.github.io/timespan/` (Vite `base: '/timespan/'`). The repo is public.
 
 ## Non-goals (v1)
 
