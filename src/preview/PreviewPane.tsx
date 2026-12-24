@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useMemo, useRef, useState } from 'react'
 import { t } from '../i18n/i18n'
-import { renderableSchedule } from '../model/validate'
+import { exceedsMaxSpan, renderableSchedule } from '../model/validate'
 import { selectActive, useStore } from '../store/store'
 import CalendarView from '../views/calendar/CalendarView'
 import GanttView from '../views/gantt/GanttView'
@@ -16,7 +16,9 @@ export default function PreviewPane() {
   const [view, setView] = useState<View>('calendar')
   const svgRef = useRef<SVGSVGElement>(null)
   const schedule = useMemo(() => renderableSchedule(active), [active])
-  const empty = schedule.phases.length === 0 && schedule.milestones.length === 0
+  const hasItems = schedule.phases.length > 0 || schedule.milestones.length > 0
+  const tooLong = hasItems && exceedsMaxSpan(schedule)
+  const empty = !hasItems || tooLong
 
   const tabId = (v: View) => `${id}-tab-${v}`
   const panelId = `${id}-panel`
@@ -65,7 +67,9 @@ export default function PreviewPane() {
       </div>
       <div role="tabpanel" id={panelId} aria-labelledby={tabId(view)} className="preview-panel">
         {empty ? (
-          <p className="preview-empty">{t(locale, 'preview.empty')}</p>
+          <p className="preview-empty">
+            {t(locale, tooLong ? 'preview.tooLong' : 'preview.empty')}
+          </p>
         ) : view === 'calendar' ? (
           <CalendarView schedule={schedule} ref={svgRef} />
         ) : (

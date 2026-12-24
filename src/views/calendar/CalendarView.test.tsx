@@ -82,9 +82,23 @@ describe('CalendarView', () => {
     const g = container.querySelector('[data-date="2026-11-28"]')
     const text = g?.querySelector('text')
     const d = g?.querySelector('[data-milestone]')?.getAttribute('d') ?? ''
-    const xs = [...d.matchAll(/[ML]([\d.]+) /g)].map((x) => Number(x[1]))
-    const diamondLeft = Math.min(...xs)
-    const digitsRight = Number(text?.getAttribute('x')) + estimateWidth('28', 13, true) / 2 + 1.25 // + halo
-    expect(diamondLeft).toBeGreaterThanOrEqual(digitsRight)
+    const nums = [...d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((x) => [Number(x[1]), Number(x[2])])
+    const cx =
+      (Math.min(...nums.map((n) => n[0] as number)) +
+        Math.max(...nums.map((n) => n[0] as number))) /
+      2
+    const cy =
+      (Math.min(...nums.map((n) => n[1] as number)) +
+        Math.max(...nums.map((n) => n[1] as number))) /
+      2
+    const r =
+      (Math.max(...nums.map((n) => n[0] as number)) -
+        Math.min(...nums.map((n) => n[0] as number))) /
+      2
+    expect(r).toBeGreaterThanOrEqual(6)
+    // digits' top-right corner incl. halo (cap height ~0.72em), measured against the diamond (L1 distance)
+    const digitsRight = Number(text?.getAttribute('x')) + estimateWidth('28', 13, true) / 2 + 1.25
+    const digitsTop = Number(text?.getAttribute('y')) - 13 * 0.72 - 1.25
+    expect(Math.abs(digitsRight - cx) + Math.abs(digitsTop - cy)).toBeGreaterThanOrEqual(r + 0.75)
   })
 })

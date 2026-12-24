@@ -67,6 +67,29 @@ export function renderableSchedule(s: Schedule): Schedule {
   }
 }
 
+export const MAX_SPAN_MONTHS = 120
+
+/** True when the earliest start to latest end of a renderable schedule exceeds 120 months. */
+export function exceedsMaxSpan(s: Schedule): boolean {
+  const days: Date[] = []
+  for (const p of s.phases) {
+    for (const d of [p.start, p.end, ...p.tasks.flatMap((t) => [t.start, t.end])]) {
+      const x = parseDay(d)
+      if (x) days.push(x)
+    }
+  }
+  for (const m of s.milestones) {
+    const x = parseDay(m.date)
+    if (x) days.push(x)
+  }
+  if (days.length === 0) return false
+  const t = days.map((d) => d.getTime())
+  const a = new Date(Math.min(...t))
+  const b = new Date(Math.max(...t))
+  const months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth())
+  return months > MAX_SPAN_MONTHS
+}
+
 export type ParseResult =
   | { ok: true; schedule: Schedule }
   | { ok: false; error: 'invalid-json' | 'not-a-schedule' | 'unsupported-version' }
@@ -136,7 +159,7 @@ function pickMilestone(m: Milestone): Milestone {
 }
 
 // Rebuilds the schedule from declared fields only: foreign files never smuggle extra props in.
-function pickSchedule(v: Schedule): Schedule {
+export function sanitizeSchedule(v: Schedule): Schedule {
   return {
     version: 1,
     id: v.id,
@@ -164,5 +187,5 @@ export function parseScheduleJson(text: string): ParseResult {
     }
   }
   if (!isSchedule(v)) return { ok: false, error: 'not-a-schedule' }
-  return { ok: true, schedule: pickSchedule(v) }
+  return { ok: true, schedule: sanitizeSchedule(v) }
 }

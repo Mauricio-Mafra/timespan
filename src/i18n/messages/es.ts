@@ -16,6 +16,7 @@ export const es: Record<MessageKey, string> = {
   'preview.gantt': 'Gantt',
   'gantt.labelHeader': 'Fases y tareas',
   'preview.empty': 'Añade una fase para ver la vista previa',
+  'preview.tooLong': 'Este cronograma abarca más de 10 años: acórtalo para ver la vista previa',
   'settings.title': 'Ajustes del cronograma',
   'settings.titleField': 'Título',
   'settings.locale': 'Idioma',

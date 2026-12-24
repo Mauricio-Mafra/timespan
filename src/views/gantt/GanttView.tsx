@@ -167,7 +167,10 @@ export default function GanttView({
         {g.milestones.map((m, i) => {
           const p = placed[i]
           return (
-            <g key={`ms-${m.date}-${m.label}-${m.x}-${p?.line ?? 0}`}>
+            <g
+              // biome-ignore lint/suspicious/noArrayIndexKey: milestones may share date and label
+              key={`ms-${i}`}
+            >
               <line
                 data-milestone-line=""
                 x1={m.x}

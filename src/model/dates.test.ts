@@ -23,3 +23,14 @@ test('eachDay and addDaysISO survive Sao Paulo DST transitions', () => {
   expect(eachDay('2018-11-03', '2018-11-05')).toEqual(['2018-11-03', '2018-11-04', '2018-11-05'])
   expect(addDaysISO('2018-02-17', 1)).toBe('2018-02-18')
 })
+
+describe('renderable year range', () => {
+  it('accepts 1900 and 2199, rejects 1899, 2200 and half-typed years', () => {
+    expect(parseDay('1900-01-01')).not.toBeNull()
+    expect(parseDay('2199-12-31')).not.toBeNull()
+    expect(parseDay('1899-12-31')).toBeNull()
+    expect(parseDay('2200-01-01')).toBeNull()
+    expect(parseDay('0002-09-14')).toBeNull()
+    expect(parseDay('0202-09-14')).toBeNull()
+  })
+})

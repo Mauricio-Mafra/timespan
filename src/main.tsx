@@ -3,7 +3,13 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles/tokens.css'
 import './styles/app.css'
-import { safeStorage, startAutosave } from './store/persistence'
+import {
+  type AppData,
+  loadData,
+  STORAGE_KEY,
+  safeStorage,
+  startAutosave,
+} from './store/persistence'
 import { appStore } from './store/store'
 
 const root = document.getElementById('root')
@@ -15,6 +21,20 @@ if (storage) {
   window.addEventListener('pagehide', autosave.flush)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') autosave.flush()
+  })
+  // Last writer wins across tabs. Autosave skips writes identical to what is stored, so
+  // applying a remote change cannot ping-pong between tabs. Each tab keeps its own active
+  // schedule while that schedule still exists.
+  window.addEventListener('storage', (e) => {
+    if (e.storageArea !== storage || e.key !== STORAGE_KEY || !e.newValue) return
+    const data = loadData(storage)
+    if (!data) return
+    const cur = appStore.getState()
+    // Skip when only activeId differs; otherwise two tabs on different schedules would
+    // keep rewriting each other's activeId.
+    const same = (a: Pick<AppData, 'schedules' | 'order'>) => JSON.stringify([a.schedules, a.order])
+    if (same(cur) === same(data)) return
+    appStore.setState(cur.activeId in data.schedules ? { ...data, activeId: cur.activeId } : data)
   })
 }
 

@@ -50,10 +50,11 @@ describe('loadData', () => {
     )
     expect(loadData(st)).toBeNull()
   })
-  it('returns null when order references a missing schedule', () => {
+  it('repairs an order that references a missing schedule', () => {
+    const d = data()
     const st = memoryStorage()
-    st.setItem(STORAGE_KEY, JSON.stringify({ ...data(), order: ['ghost'] }))
-    expect(loadData(st)).toBeNull()
+    st.setItem(STORAGE_KEY, JSON.stringify({ ...d, order: ['ghost'] }))
+    expect(loadData(st)?.order).toEqual([d.activeId])
   })
   it('round-trips valid data', () => {
     const d = data()
@@ -148,5 +149,30 @@ describe('safeStorage', () => {
   })
   it('returns the storage when available', () => {
     expect(safeStorage()).toBe(globalThis.localStorage)
+  })
+})
+
+describe('loadData hardening', () => {
+  it('repairs an order with duplicates instead of discarding the data', () => {
+    const d = data()
+    const s2 = { ...sampleSchedule('en'), id: 'other' }
+    const bad = { ...d, schedules: { ...d.schedules, other: s2 }, order: [d.activeId, d.activeId] }
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(bad))
+    const loaded = loadData(st)
+    expect(loaded?.order).toEqual([d.activeId, 'other'])
+    expect(Object.keys(loaded?.schedules ?? {})).toHaveLength(2)
+  })
+  it('sanitizes stored schedules', () => {
+    const d = data()
+    const s = d.schedules[d.activeId] as unknown as Record<string, unknown>
+    s.extra = 1
+    ;((s.phases as Record<string, unknown>[])[0] as Record<string, unknown>).color = 'nope'
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(d))
+    const loaded = loadData(st)
+    const ls = loaded?.schedules[d.activeId]
+    expect(ls).not.toHaveProperty('extra')
+    expect(ls?.phases[0]?.color).toMatch(/^#[0-9A-F]{6}$/)
   })
 })
