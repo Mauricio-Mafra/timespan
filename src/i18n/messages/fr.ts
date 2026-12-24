@@ -14,6 +14,7 @@ export const fr: Record<MessageKey, string> = {
   'preview.tabs': 'Vue',
   'preview.calendar': 'Calendrier',
   'preview.gantt': 'Gantt',
+  'gantt.labelHeader': 'Phases et tâches',
   'preview.empty': "Ajoutez une phase pour voir l'aperçu",
   'settings.title': 'Paramètres du calendrier',
   'settings.titleField': 'Titre',

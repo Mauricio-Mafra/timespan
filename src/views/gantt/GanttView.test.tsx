@@ -1,0 +1,136 @@
+import { render } from '@testing-library/react'
+import { formatRange } from '../../i18n/i18n'
+import { sampleSchedule, stressSchedules } from '../../model/samples'
+import type { Schedule } from '../../model/types'
+import { estimateWidth } from '../calendar/textMetrics'
+import GanttView from './GanttView'
+
+describe('GanttView', () => {
+  const s = sampleSchedule('pt-BR')
+  const rowCount = s.phases.reduce((n, p) => n + 1 + p.tasks.length, 0)
+
+  it('draws one bar per row and a viewBox of width 1123', () => {
+    const { container } = render(<GanttView schedule={s} />)
+    expect(container.querySelectorAll('rect[data-row-id]')).toHaveLength(rowCount)
+    expect(container.querySelector('svg')?.getAttribute('viewBox')).toMatch(/^0 0 1123 \d+/)
+  })
+
+  it('indents task labels past their phase label', () => {
+    const { container } = render(<GanttView schedule={s} />)
+    const phase = s.phases.find((p) => p.tasks.length > 0)
+    const task = phase?.tasks[0]
+    const px = container.querySelector(`[data-label-for="${phase?.id}"]`)?.getAttribute('x')
+    const tx = container.querySelector(`[data-label-for="${task?.id}"]`)?.getAttribute('x')
+    expect(Number(tx)).toBeGreaterThan(Number(px))
+  })
+
+  it('draws one dashed line per milestone', () => {
+    const { container } = render(<GanttView schedule={s} />)
+    expect(container.querySelectorAll('line[stroke-dasharray]')).toHaveLength(s.milestones.length)
+  })
+
+  it('carries a tooltip title on each bar', () => {
+    const { container } = render(<GanttView schedule={s} />)
+    expect(container.querySelectorAll('rect[data-row-id] > title')).toHaveLength(rowCount)
+  })
+
+  it('labels the svg with the title, falling back to the localized view name', () => {
+    const { getByTestId, rerender } = render(<GanttView schedule={s} />)
+    expect(getByTestId('gantt-svg').getAttribute('aria-label')).toBe(s.title)
+    rerender(<GanttView schedule={{ ...s, title: '  ' }} />)
+    expect(getByTestId('gantt-svg').getAttribute('aria-label')).toBe('Gantt')
+  })
+
+  it('does not crash on stress schedules', () => {
+    for (const sch of Object.values(stressSchedules)) {
+      expect(() => render(<GanttView schedule={sch} />)).not.toThrow()
+    }
+  })
+
+  it('tooltip text equals formatRange for a phase and a task', () => {
+    const { container } = render(<GanttView schedule={s} />)
+    const phase = s.phases.find((p) => p.tasks.length > 0)
+    const task = phase?.tasks[0]
+    const tip = (id?: string) =>
+      container.querySelector(`rect[data-row-id="${id}"] > title`)?.textContent
+    expect(tip(phase?.id)).toBe(formatRange(phase?.start ?? '', phase?.end ?? '', s.locale))
+    expect(tip(task?.id)).toBe(formatRange(task?.start ?? '', task?.end ?? '', s.locale))
+  })
+
+  it('duplicate phase and task ids still give the right tooltip per row', () => {
+    const dup: Schedule = {
+      ...s,
+      phases: [
+        {
+          id: 'x',
+          name: 'P',
+          start: '2026-09-01',
+          end: '2026-09-10',
+          color: '#A8D4F5',
+          tasks: [{ id: 'x', name: 'T', start: '2026-09-03', end: '2026-09-05' }],
+        },
+      ],
+      milestones: [],
+    }
+    const { container } = render(<GanttView schedule={dup} />)
+    const tips = [...container.querySelectorAll('rect[data-row-id="x"] > title')].map(
+      (n) => n.textContent,
+    )
+    expect(tips).toEqual([
+      formatRange('2026-09-01', '2026-09-10', dup.locale),
+      formatRange('2026-09-03', '2026-09-05', dup.locale),
+    ])
+  })
+
+  describe('milestone labels', () => {
+    const withMilestones = (dates: string[]): Schedule => ({
+      ...s,
+      milestones: dates.map((date, i) => ({ id: `m${i}`, name: `Milestone number ${i}`, date })),
+    })
+    const boxes = (container: HTMLElement) =>
+      [...container.querySelectorAll('[data-milestone-label]')].map((n) => {
+        const x = Number(n.getAttribute('x'))
+        const w = estimateWidth(n.textContent ?? '', 11, true)
+        const [a, b] = n.getAttribute('text-anchor') === 'end' ? [x - w, x] : [x, x + w]
+        return { a, b, y: n.getAttribute('y') }
+      })
+    const overlaps = (bs: ReturnType<typeof boxes>) =>
+      bs.some((p, i) => bs.some((q, j) => i < j && p.y === q.y && p.a < q.b && q.a < p.b))
+
+    it('does not overlap labels of milestones one day apart', () => {
+      const { container } = render(
+        <GanttView schedule={withMilestones(['2026-10-10', '2026-10-11'])} />,
+      )
+      const bs = boxes(container)
+      expect(bs).toHaveLength(2)
+      expect(overlaps(bs)).toBe(false)
+    })
+
+    it('renders both same-date milestones without overlap', () => {
+      const { container } = render(
+        <GanttView schedule={withMilestones(['2026-10-10', '2026-10-10'])} />,
+      )
+      const bs = boxes(container)
+      expect(bs).toHaveLength(2)
+      expect(container.querySelectorAll('path[data-milestone]')).toHaveLength(2)
+      expect(overlaps(bs)).toBe(false)
+    })
+
+    it('keeps a milestone in the last days of the range inside the chart', () => {
+      const { container } = render(
+        <GanttView schedule={withMilestones(['2026-12-31', '2026-12-30'])} />,
+      )
+      for (const b of boxes(container)) {
+        expect(b.a).toBeGreaterThanOrEqual(0)
+        expect(b.b).toBeLessThanOrEqual(1123 - 48)
+      }
+    })
+
+    it('puts the full name in a title on the diamond', () => {
+      const { container } = render(<GanttView schedule={withMilestones(['2026-10-10'])} />)
+      expect(container.querySelector('path[data-milestone] > title')?.textContent).toBe(
+        'Milestone number 0',
+      )
+    })
+  })
+})

@@ -1,0 +1,47 @@
+import { mkdirSync } from 'node:fs'
+import { type Page, test } from '@playwright/test'
+import { sampleSchedule, stressSchedules } from '../../src/model/samples'
+import type { Schedule } from '../../src/model/types'
+
+const OUT = 'test-results/visual'
+const LOCALES = ['pt-BR', 'en', 'es', 'fr'] as const
+
+// Before Feature 8 (JSON import) exists, schedules are seeded through localStorage.
+async function seed(page: Page, schedule: Schedule) {
+  const data = {
+    version: 1,
+    schedules: { [schedule.id]: schedule },
+    order: [schedule.id],
+    activeId: schedule.id,
+  }
+  await page.addInitScript(
+    (json) => localStorage.setItem('timespan:v1', json),
+    JSON.stringify(data),
+  )
+}
+
+type View = 'calendar' | 'gantt'
+
+async function shoot(page: Page, view: View, name: string) {
+  mkdirSync(OUT, { recursive: true })
+  await page.goto('./')
+  if (view === 'gantt') await page.getByRole('tab', { name: /gantt/i }).click()
+  await page.getByTestId(`${view}-svg`).screenshot({ path: `${OUT}/${view}-${name}.png` })
+}
+
+for (const view of ['calendar', 'gantt'] as const) {
+  for (const locale of LOCALES) {
+    test(`${view} sample ${locale}`, async ({ page }) => {
+      await seed(page, sampleSchedule(locale))
+      await shoot(page, view, `sample-${locale}`)
+    })
+  }
+
+  for (const [key, schedule] of Object.entries(stressSchedules)) {
+    if (key === 'empty') continue // empty shows the placeholder, no SVG
+    test(`${view} stress ${key}`, async ({ page }) => {
+      await seed(page, schedule)
+      await shoot(page, view, `stress-${key}`)
+    })
+  }
+}

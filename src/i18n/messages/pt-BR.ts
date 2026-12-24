@@ -14,6 +14,7 @@ export const ptBR: Record<MessageKey, string> = {
   'preview.tabs': 'Visualização',
   'preview.calendar': 'Calendário',
   'preview.gantt': 'Gantt',
+  'gantt.labelHeader': 'Fases e tarefas',
   'preview.empty': 'Adicione uma fase para ver a pré-visualização',
   'settings.title': 'Configurações do cronograma',
   'settings.titleField': 'Título',

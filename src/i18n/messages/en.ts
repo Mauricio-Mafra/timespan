@@ -12,6 +12,7 @@ export const en = {
   'preview.tabs': 'Preview view',
   'preview.calendar': 'Calendar',
   'preview.gantt': 'Gantt',
+  'gantt.labelHeader': 'Phases & tasks',
   'preview.empty': 'Add a phase to see the preview',
   'settings.title': 'Schedule settings',
   'settings.titleField': 'Title',

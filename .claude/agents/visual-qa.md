@@ -20,11 +20,11 @@ Playwright scripts live in `e2e/visual/` (`*.visual.ts`, config `e2e/visual/play
 npx playwright test --config e2e/visual/playwright.visual.config.ts
 ```
 
-Each script loads `sampleSchedule(locale)` for `pt-BR`, `en`, `es`, `fr`, plus every entry of `stressSchedules` (`overlap`, `yearBoundary`, `longNames`; `empty` shows only the placeholder), at a 1440px viewport, and takes an element screenshot of `[data-testid="calendar-svg"]`.
+Each script loads `sampleSchedule(locale)` for `pt-BR`, `en`, `es`, `fr`, plus every entry of `stressSchedules` (`overlap`, `yearBoundary`, `longNames`; `empty` shows only the placeholder), at a 1440px viewport, and takes an element screenshot of `[data-testid="calendar-svg"]` and, after switching tab, `[data-testid="gantt-svg"]` (`e2e/visual/views.visual.ts`).
 
 Seeding: until Feature 8 (JSON import via the file input) exists, scripts seed state by calling `page.addInitScript` before navigation to write `localStorage['timespan:v1']` as `{ version: 1, schedules: { [id]: schedule }, order: [id], activeId: id }`. The schedule objects come from importing `src/model/samples.ts` directly (Playwright's TS loader supports it). Once Feature 8 exists, prefer importing through the JSON file input.
 
-If a view or export has no script yet (Gantt, PNG/PDF export), add one in `e2e/visual/` following the same pattern. Creating or editing these scripts is the only file change allowed; do not touch `src/`.
+If a view or export has no script yet (PNG/PDF export), add one in `e2e/visual/` following the same pattern. Creating or editing these scripts is the only file change allowed; do not touch `src/`.
 
 Screenshots go to `test-results/visual/` (one PNG per case, named `<view>-<case>.png`).
 
