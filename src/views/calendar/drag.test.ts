@@ -110,12 +110,25 @@ describe('propose', () => {
       }),
     ).toEqual({ kind: 'milestone', date: '2026-09-30' })
   })
-  it('falls back to the create range for unknown ids', () => {
-    expect(propose(s, st('move', '2026-09-14', '2026-09-12', 'zzz'))).toEqual({
+  it('moves backward', () => {
+    expect(propose(s, st('move', '2026-09-14', '2026-09-10', 'p'))).toEqual({
       kind: 'range',
-      start: '2026-09-12',
-      end: '2026-09-14',
+      start: '2026-09-06',
+      end: '2026-09-16',
     })
+  })
+  it('moves across a year boundary', () => {
+    const y = { ...s, phases: [ph('y', '2026-12-30', '2026-12-31')] }
+    expect(propose(y, st('move', '2026-12-30', '2027-01-02', 'y'))).toEqual({
+      kind: 'range',
+      start: '2027-01-02',
+      end: '2027-01-03',
+    })
+  })
+  it('returns null for a vanished phase or milestone', () => {
+    for (const mode of ['move', 'resize-start', 'resize-end', 'resize-single'] as const) {
+      expect(propose(s, st(mode, '2026-09-14', '2026-09-12', 'zzz'))).toBeNull()
+    }
     expect(
       propose(s, {
         mode: 'milestone',
@@ -123,7 +136,14 @@ describe('propose', () => {
         current: '2026-09-30',
         milestoneId: 'zzz',
       }),
-    ).toEqual({ kind: 'range', start: '2026-09-12', end: '2026-09-30' })
+    ).toBeNull()
+  })
+})
+
+describe('beginDrag with stale milestone', () => {
+  it('falls through to the phase rules, then to create', () => {
+    expect(beginDrag(s, { date: '2026-09-14', phaseId: 'p', milestoneId: 'zzz' }).mode).toBe('move')
+    expect(beginDrag(s, { date: '2026-09-14', milestoneId: 'zzz' }).mode).toBe('create')
   })
 })
 

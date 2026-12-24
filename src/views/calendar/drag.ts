@@ -23,8 +23,11 @@ export type Proposal =
 
 export function beginDrag(s: Schedule, target: DragTarget): DragState {
   const base = { origin: target.date, current: target.date }
-  if (target.milestoneId) {
-    return { ...base, mode: 'milestone', milestoneId: target.milestoneId, phaseId: target.phaseId }
+  const milestone = target.milestoneId
+    ? s.milestones.find((m) => m.id === target.milestoneId)
+    : undefined
+  if (milestone) {
+    return { ...base, mode: 'milestone', milestoneId: milestone.id, phaseId: target.phaseId }
   }
   const phase = target.phaseId ? s.phases.find((p) => p.id === target.phaseId) : undefined
   if (!phase) return { ...base, mode: 'create' }
@@ -48,35 +51,31 @@ function sorted(a: ISODate, b: ISODate): Proposal {
   return a <= b ? { kind: 'range', start: a, end: b } : { kind: 'range', start: b, end: a }
 }
 
-// Unknown phase/milestone ids fall back to the create-range of origin/current.
-export function propose(s: Schedule, d: DragState): Proposal {
+/**
+ * Turns a drag into a proposed result. Returns null when a non-create drag's
+ * phase/milestone no longer exists in `s` (stale target): callers must treat
+ * null as "cancel, do nothing".
+ */
+export function propose(s: Schedule, d: DragState): Proposal | null {
+  if (d.mode === 'create') return sorted(d.origin, d.current)
+  if (d.mode === 'milestone') {
+    return d.milestoneId && s.milestones.some((m) => m.id === d.milestoneId)
+      ? { kind: 'milestone', date: d.current }
+      : null
+  }
   const phase = d.phaseId ? s.phases.find((p) => p.id === d.phaseId) : undefined
+  if (!phase) return null
   switch (d.mode) {
-    case 'milestone':
-      if (d.milestoneId && s.milestones.some((m) => m.id === d.milestoneId)) {
-        return { kind: 'milestone', date: d.current }
-      }
-      return sorted(d.origin, d.current)
     case 'resize-start':
-      if (!phase) return sorted(d.origin, d.current)
       return { kind: 'range', start: earlier(d.current, phase.end), end: phase.end }
     case 'resize-end':
-      if (!phase) return sorted(d.origin, d.current)
-      return {
-        kind: 'range',
-        start: phase.start,
-        end: later(d.current, phase.start),
-      }
+      return { kind: 'range', start: phase.start, end: later(d.current, phase.start) }
     case 'resize-single':
-      if (!phase) return sorted(d.origin, d.current)
       return sorted(phase.start, d.current)
-    case 'move': {
-      if (!phase) return sorted(d.origin, d.current)
+    default: {
       const n = daysBetween(d.origin, d.current)
       return { kind: 'range', start: addDaysISO(phase.start, n), end: addDaysISO(phase.end, n) }
     }
-    default:
-      return sorted(d.origin, d.current)
   }
 }
 
