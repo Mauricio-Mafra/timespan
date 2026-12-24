@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import ScheduleList from './editor/ScheduleList'
 import ScheduleSettings from './editor/ScheduleSettings'
 import { t } from './i18n/i18n'
@@ -5,6 +6,9 @@ import { selectActive, useStore } from './store/store'
 
 export default function App() {
   const locale = useStore((s) => selectActive(s).locale)
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
   return (
     <div className="app">
       <header className="app-header">

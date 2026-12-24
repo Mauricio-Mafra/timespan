@@ -1,8 +1,10 @@
+import { useId } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { t } from '../i18n/i18n'
 import { selectActive, useStore } from '../store/store'
 
 export default function ScheduleList() {
+  const headingId = useId()
   const locale = useStore((s) => selectActive(s).locale)
   const activeId = useStore((s) => s.activeId)
   const order = useStore((s) => s.order)
@@ -23,8 +25,10 @@ export default function ScheduleList() {
   }
 
   return (
-    <section className="card schedules" aria-label={t(locale, 'schedules.label')}>
-      <h2 className="card-title">{t(locale, 'schedules.label')}</h2>
+    <section className="card schedules" aria-labelledby={headingId}>
+      <h2 id={headingId} className="card-title">
+        {t(locale, 'schedules.label')}
+      </h2>
       <ul className="schedule-list">
         {order.map((id, i) => (
           <li key={id}>

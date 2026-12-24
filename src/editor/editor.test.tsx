@@ -73,3 +73,24 @@ test('delete asks for confirmation', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
   expect(appStore.getState().order).toHaveLength(1)
 })
+
+test('syncs <html lang> to the active locale', async () => {
+  render(<App />)
+  expect(document.documentElement.lang).toBe('en')
+  await userEvent.selectOptions(screen.getByLabelText('Language'), 'pt-BR')
+  expect(document.documentElement.lang).toBe('pt-BR')
+})
+
+test('a cleared title is allowed and the list falls back to Untitled', () => {
+  render(<App />)
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: '' } })
+  expect(active().title).toBe('')
+  expect(screen.getByRole('button', { name: 'Switch to Untitled' })).toHaveTextContent('Untitled')
+})
+
+test('the schedules region is named by its heading', () => {
+  render(<App />)
+  const region = screen.getByRole('region', { name: 'Schedules' })
+  expect(region).toHaveAttribute('aria-labelledby')
+  expect(region).not.toHaveAttribute('aria-label')
+})
