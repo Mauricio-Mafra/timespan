@@ -7,10 +7,12 @@ export interface GanttOptions {
   labelWidth: number
   rowHeight: number
   axisHeight: number
+  extraMonths?: number // whole months appended after the last date (default 0)
 }
 export interface GanttRow {
   kind: 'phase' | 'task'
   id: string
+  phaseId: string // own id for phases, parent phase id for tasks
   label: string
   color: string
   x: number
@@ -23,6 +25,7 @@ export interface GanttTick {
   major: boolean // major = month start, minor = week start (label '')
 }
 export interface GanttMilestone {
+  id: string
   x: number
   label: string
   date: ISODate
@@ -33,9 +36,11 @@ export interface GanttLayout {
   milestones: GanttMilestone[]
   height: number
   dayWidth: number
+  rangeStart: ISODate
+  totalDays: number
 }
 
-const DEFAULTS: GanttOptions = { width: 1123, labelWidth: 260, rowHeight: 28, axisHeight: 48 }
+const DEFAULTS = { width: 1123, labelWidth: 260, rowHeight: 28, axisHeight: 48, extraMonths: 0 }
 
 /** `s` must already be renderable (valid dates, end >= start). */
 export function computeGantt(
@@ -43,7 +48,7 @@ export function computeGantt(
   locale: Locale,
   opts: Partial<GanttOptions> = {},
 ): GanttLayout {
-  const { width, labelWidth, rowHeight, axisHeight } = { ...DEFAULTS, ...opts }
+  const { width, labelWidth, rowHeight, axisHeight, extraMonths } = { ...DEFAULTS, ...opts }
   const dates: ISODate[] = []
   for (const p of s.phases) {
     dates.push(p.start, p.end)
@@ -56,6 +61,8 @@ export function computeGantt(
     milestones: [],
     height: axisHeight,
     dayWidth: 0,
+    rangeStart: '',
+    totalDays: 0,
   }
   if (dates.length === 0) return empty
 
@@ -65,7 +72,7 @@ export function computeGantt(
   if (!first || !last) return empty
 
   const rangeStart = toISODay(new Date(first.getFullYear(), first.getMonth(), 1))
-  const rangeEnd = toISODay(new Date(last.getFullYear(), last.getMonth() + 1, 0))
+  const rangeEnd = toISODay(new Date(last.getFullYear(), last.getMonth() + 1 + extraMonths, 0))
   const totalDays = daysBetween(rangeStart, rangeEnd) + 1
   const dayWidth = (width - labelWidth) / totalDays
   const xOf = (d: ISODate) => labelWidth + daysBetween(rangeStart, d) * dayWidth
@@ -74,6 +81,7 @@ export function computeGantt(
   const pushRow = (
     kind: GanttRow['kind'],
     id: string,
+    phaseId: string,
     label: string,
     color: string,
     start: ISODate,
@@ -82,6 +90,7 @@ export function computeGantt(
     rows.push({
       kind,
       id,
+      phaseId,
       label,
       color,
       x: xOf(start),
@@ -90,8 +99,8 @@ export function computeGantt(
     })
   }
   for (const p of s.phases) {
-    pushRow('phase', p.id, p.name, p.color, p.start, p.end)
-    for (const t of p.tasks) pushRow('task', t.id, t.name, p.color, t.start, t.end)
+    pushRow('phase', p.id, p.id, p.name, p.color, p.start, p.end)
+    for (const t of p.tasks) pushRow('task', t.id, p.id, t.name, p.color, t.start, t.end)
   }
 
   const ticks: GanttTick[] = []
@@ -112,7 +121,15 @@ export function computeGantt(
 
   const milestones = [...s.milestones]
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-    .map((m) => ({ x: xOf(m.date) + dayWidth / 2, label: m.name, date: m.date }))
+    .map((m) => ({ id: m.id, x: xOf(m.date) + dayWidth / 2, label: m.name, date: m.date }))
 
-  return { rows, ticks, milestones, height: axisHeight + rows.length * rowHeight, dayWidth }
+  return {
+    rows,
+    ticks,
+    milestones,
+    height: axisHeight + rows.length * rowHeight,
+    dayWidth,
+    rangeStart,
+    totalDays,
+  }
 }

@@ -151,6 +151,8 @@ export default function GanttView({
               </text>
               <rect
                 data-row-id={r.id}
+                data-row-kind={r.kind}
+                data-phase-id={r.phaseId}
                 x={r.x}
                 y={r.y + (ROW_H - barH) / 2}
                 width={r.width}
@@ -169,6 +171,7 @@ export default function GanttView({
           const p = placed[i]
           return (
             <g
+              data-milestone-id={m.id}
               // biome-ignore lint/suspicious/noArrayIndexKey: milestones may share date and label
               key={`ms-${i}`}
             >
