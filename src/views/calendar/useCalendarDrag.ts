@@ -1,5 +1,5 @@
 import { type PointerEvent, useEffect, useRef, useState } from 'react'
-import { eachDay } from '../../model/dates'
+import { daysBetween, eachDay } from '../../model/dates'
 import type { ISODate, Schedule } from '../../model/types'
 import { appStore } from '../../store/store'
 import { beginDrag, type DragState, isClick, type Proposal, propose } from './drag'
@@ -32,9 +32,9 @@ function commit(s: Schedule, state: DragState, p: Proposal) {
     return
   }
   const phase = s.phases.find((x) => x.id === state.phaseId)
-  if (phase && (phase.start !== p.start || phase.end !== p.end)) {
-    store.updatePhase(phase.id, { start: p.start, end: p.end })
-  }
+  if (!phase || (phase.start === p.start && phase.end === p.end)) return
+  if (state.mode === 'move') store.shiftPhase(phase.id, daysBetween(phase.start, p.start))
+  else store.updatePhase(phase.id, { start: p.start, end: p.end })
 }
 
 export interface CalendarDrag {

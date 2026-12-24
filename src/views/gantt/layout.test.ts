@@ -83,6 +83,46 @@ describe('computeGantt', () => {
       milestones: [],
       height: 48,
       dayWidth: 0,
+      rangeStart: '',
+      totalDays: 0,
     })
+  })
+})
+
+describe('computeGantt ids and range', () => {
+  const sch = {
+    ...sampleSchedule('en'),
+    phases: [
+      {
+        id: 'a',
+        name: 'A',
+        start: '2026-09-10',
+        end: '2026-09-20',
+        color: '#1B6B93',
+        tasks: [{ id: 't', name: 'T', start: '2026-09-11', end: '2026-09-12' }],
+      },
+    ],
+    milestones: [{ id: 'm', name: 'M', date: '2026-09-15' }],
+  }
+
+  it('exposes range start, total days and ids', () => {
+    const l = computeGantt(sch, 'en')
+    expect(l.rangeStart).toBe('2026-09-01')
+    expect(l.totalDays).toBe(30)
+    expect(l.rows.map((r) => r.phaseId)).toEqual(['a', 'a'])
+    expect(l.milestones[0]?.id).toBe('m')
+  })
+
+  it('an explicit undefined extraMonths behaves like 0', () => {
+    const l = computeGantt(sch, 'en', { extraMonths: undefined })
+    expect(l.totalDays).toBe(computeGantt(sch, 'en').totalDays)
+    expect(Number.isNaN(l.dayWidth)).toBe(false)
+  })
+
+  it('extraMonths extends the range', () => {
+    const l = computeGantt(sch, 'en', { extraMonths: 1 })
+    expect(l.totalDays).toBe(61)
+    expect(l.ticks.filter((t) => t.major).map((t) => t.label)).toHaveLength(2)
+    expect(l.ticks.filter((t) => t.major)[1]?.label).toMatch(/Oct/)
   })
 })

@@ -66,6 +66,31 @@ describe('phases', () => {
   })
 })
 
+describe('shiftPhase', () => {
+  it('shiftPhase moves the phase and all its tasks', () => {
+    const store = fresh()
+    const id = store.getState().addPhase({ start: '2026-09-10', end: '2026-09-20' })
+    const t1 = store.getState().addTask(id)
+    const t2 = store.getState().addTask(id)
+    store.getState().updateTask(id, t1, { start: '2026-09-08', end: '2026-09-12' })
+    store.getState().updateTask(id, t2, { start: '2026-09-15', end: '2026-09-25' })
+    let changes = 0
+    const unsub = store.subscribe(() => changes++)
+    store.getState().shiftPhase(id, 3)
+    expect(changes).toBe(1)
+    const p = selectActive(store.getState()).phases[0]
+    expect([p?.start, p?.end]).toEqual(['2026-09-13', '2026-09-23'])
+    expect(p?.tasks.map((t) => [t.start, t.end])).toEqual([
+      ['2026-09-11', '2026-09-15'],
+      ['2026-09-18', '2026-09-28'],
+    ])
+    store.getState().shiftPhase(id, 0)
+    store.getState().shiftPhase('nope', 2)
+    expect(changes).toBe(1)
+    unsub()
+  })
+})
+
 describe('tasks', () => {
   it('addTask defaults to the phase start + 4 days', () => {
     const store = fresh()

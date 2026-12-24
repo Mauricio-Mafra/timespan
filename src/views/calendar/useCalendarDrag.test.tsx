@@ -111,6 +111,26 @@ describe('calendar drag', () => {
     expect([r?.start, r?.end]).toEqual(['2026-11-20', '2026-11-26'])
   })
 
+  it('moving a phase on the calendar moves its tasks', () => {
+    const id = appStore.getState().activeId
+    const base = seed()
+    const [a, ...rest] = base.phases
+    if (!a) throw new Error('seed')
+    const withTask = {
+      ...a,
+      tasks: [{ id: 't1', name: 'T', start: '2026-11-04', end: '2026-11-05' }],
+    }
+    appStore.setState({
+      schedules: { [id]: { ...base, phases: [withTask, ...rest] } },
+    })
+    down(tile('2026-11-04').querySelector('[data-phase-id="a"]') as Element)
+    moveTo('2026-11-06')
+    up('2026-11-06')
+    const moved = phases()[0]
+    expect([moved?.start, moved?.end]).toEqual(['2026-11-05', '2026-11-08'])
+    expect([moved?.tasks[0]?.start, moved?.tasks[0]?.end]).toEqual(['2026-11-06', '2026-11-07'])
+  })
+
   it('dragging a milestone moves it', () => {
     down(tile('2026-11-12').querySelector('[data-milestone-id]') as Element)
     moveTo('2026-11-13')

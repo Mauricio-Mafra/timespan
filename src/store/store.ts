@@ -18,6 +18,7 @@ export interface Actions {
   updateSettings(patch: Partial<Pick<Schedule, 'title' | 'weekStartsOn'>>): void
   addPhase(range?: { start: ISODate; end: ISODate }): string
   updatePhase(id: string, patch: Partial<Omit<Phase, 'id' | 'tasks'>>): void
+  shiftPhase(id: string, days: number): void
   removePhase(id: string): void
   movePhase(id: string, dir: -1 | 1): void
   addTask(phaseId: string): string
@@ -156,6 +157,17 @@ export function createAppStore(initial: AppData) {
       },
       updatePhase(id, patch) {
         editPhase(id, (p) => ({ ...p, ...patch }))
+      },
+      shiftPhase(id, days) {
+        if (days === 0 || !active().phases.some((p) => p.id === id)) return
+        // half-typed dates stay as they are
+        const shift = (d: ISODate) => (parseDay(d) ? addDaysISO(d, days) : d)
+        editPhase(id, (p) => ({
+          ...p,
+          start: shift(p.start),
+          end: shift(p.end),
+          tasks: p.tasks.map((t) => ({ ...t, start: shift(t.start), end: shift(t.end) })),
+        }))
       },
       removePhase(id) {
         edit((s) => ({ ...s, phases: s.phases.filter((p) => p.id !== id) }))

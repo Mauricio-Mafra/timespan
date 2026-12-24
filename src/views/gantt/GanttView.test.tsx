@@ -15,6 +15,28 @@ describe('GanttView', () => {
     expect(container.querySelector('svg')?.getAttribute('viewBox')).toMatch(/^0 0 1123 \d+/)
   })
 
+  it('bars and milestones carry ids', () => {
+    const sch: Schedule = {
+      ...s,
+      phases: [
+        {
+          id: 'a',
+          name: 'A',
+          start: '2026-09-10',
+          end: '2026-09-20',
+          color: '#1B6B93',
+          tasks: [{ id: 't', name: 'T', start: '2026-09-11', end: '2026-09-12' }],
+        },
+      ],
+      milestones: [{ id: 'm', name: 'M', date: '2026-09-15' }],
+    }
+    const { container } = render(<GanttView locale="en" schedule={sch} />)
+    const bar = container.querySelector('rect[data-row-id="t"]')
+    expect(bar?.getAttribute('data-row-kind')).toBe('task')
+    expect(bar?.getAttribute('data-phase-id')).toBe('a')
+    expect(container.querySelector('[data-milestone-id="m"]')).not.toBeNull()
+  })
+
   it('indents task labels past their phase label', () => {
     const { container } = render(<GanttView locale="en" schedule={s} />)
     const phase = s.phases.find((p) => p.tasks.length > 0)
