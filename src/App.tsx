@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import LogoMark from './brand/LogoMark'
 import MilestoneTable from './editor/MilestoneTable'
 import PhaseTable from './editor/PhaseTable'
 import ScheduleList from './editor/ScheduleList'
@@ -15,7 +16,8 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>{t(locale, 'app.title')}</h1>
+        <LogoMark size={36} />
+        <h1 className="wordmark">{t(locale, 'app.title')}</h1>
       </header>
       <main className="panes">
         <section className="pane pane-editor" aria-label={t(locale, 'editor.label')}>

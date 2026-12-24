@@ -1,7 +1,7 @@
 import type { MessageKey } from './en'
 
 export const ptBR: Record<MessageKey, string> = {
-  'app.title': 'timespan',
+  'app.title': 'Timespan',
   'phase.defaultName': 'Fase {n}',
   'task.defaultName': 'Tarefa {n}',
   'milestone.defaultName': 'Marco',

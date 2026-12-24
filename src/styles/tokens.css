@@ -44,3 +44,12 @@
   font-display: swap;
   src: url("../assets/fonts/Inter-Bold.ttf") format("truetype");
 }
+
+/* Logo wordmark only: Dancing Script 700 subset to "Timespan" (see assets/fonts/README.md). */
+@font-face {
+  font-family: "Timespan Logo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/TimespanLogo.woff2") format("woff2");
+}
