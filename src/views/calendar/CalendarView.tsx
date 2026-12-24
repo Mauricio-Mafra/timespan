@@ -24,8 +24,10 @@ const PITCH_X = (CARD_W - 2 * PAD) / 7
 const TILE_W = PITCH_X - GAP
 const TILE_H = 30
 const PITCH_Y = TILE_H + GAP
-// Days with a milestone shift their digits left so the corner diamond clears them.
-const MILESTONE_SHIFT = 5
+// Days with a milestone shift their digits left and down so the corner diamond clears them.
+const MILESTONE_SHIFT = 4
+const MILESTONE_DROP = 3
+const MILESTONE_R = 6
 
 function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid: string }) {
   const colors = day.phaseColors
@@ -69,7 +71,7 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
       )}
       <text
         x={x + TILE_W / 2 - (day.milestones.length > 0 ? MILESTONE_SHIFT : 0)}
-        y={y + TILE_H / 2 + 4.5}
+        y={y + TILE_H / 2 + 4.5 + (day.milestones.length > 0 ? MILESTONE_DROP : 0)}
         textAnchor="middle"
         fontFamily={FONT}
         fontSize={13}
@@ -83,7 +85,13 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
         {day.day}
       </text>
       {day.milestones.length > 0 && (
-        <Diamond cx={x + TILE_W - 5.5} cy={y + 6} r={4.5} fill="#FFFFFF" stroke={NAVY} />
+        <Diamond
+          cx={x + TILE_W - MILESTONE_R - 1}
+          cy={y + MILESTONE_R + 1}
+          r={MILESTONE_R}
+          fill="#FFFFFF"
+          stroke={NAVY}
+        />
       )}
     </g>
   )
@@ -105,11 +113,15 @@ function Legend({ entries, y, uid }: { entries: LegendEntry[]; y: number; uid: s
         stroke="#DBE4F0"
         strokeWidth={1}
       />
-      {items.map(({ entry: e, x, y: iy, label, range }) => {
+      {items.map(({ entry: e, x, y: iy, label, range }, i) => {
         const ex = MARGIN + x
         const ey = y + iy
         return (
-          <g key={`${e.kind}-${e.label}-${e.range}`} data-legend-entry={e.kind}>
+          <g
+            // biome-ignore lint/suspicious/noArrayIndexKey: legend entries may repeat
+            key={`legend-${i}`}
+            data-legend-entry={e.kind}
+          >
             {e.kind === 'phase' ? (
               <rect x={ex} y={ey} width={24} height={24} rx={6} fill={e.color} />
             ) : (

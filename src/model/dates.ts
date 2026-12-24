@@ -2,13 +2,18 @@ import { addDays, differenceInCalendarDays, format, isValid, parse } from 'date-
 import type { ISODate } from './types'
 
 const FORMAT = 'yyyy-MM-dd'
+export const MIN_YEAR = 1900
+export const MAX_YEAR = 2199
 const SHAPE = /^\d{4}-\d{2}-\d{2}$/
 
-/** Local midnight for a real YYYY-MM-DD date, otherwise null. Only place dates are parsed. */
+/** Local midnight for a real YYYY-MM-DD date in 1900-2199, otherwise null. Only place dates are parsed. */
 export function parseDay(s: string): Date | null {
   if (!SHAPE.test(s)) return null
   const d = parse(s, FORMAT, new Date())
-  return isValid(d) ? d : null
+  if (!isValid(d)) return null
+  // Half-typed years (0002-09-14) are valid ISO but unrenderable and break Date(y,..).
+  const y = d.getFullYear()
+  return y >= MIN_YEAR && y <= MAX_YEAR ? d : null
 }
 
 export function toISODay(d: Date): ISODate {

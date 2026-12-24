@@ -150,3 +150,26 @@ describe('safeStorage', () => {
     expect(safeStorage()).toBe(globalThis.localStorage)
   })
 })
+
+describe('loadData hardening', () => {
+  it('rejects an order with duplicates', () => {
+    const d = data()
+    const s2 = { ...sampleSchedule('en'), id: 'other' }
+    const bad = { ...d, schedules: { ...d.schedules, other: s2 }, order: [d.activeId, d.activeId] }
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(bad))
+    expect(loadData(st)).toBeNull()
+  })
+  it('sanitizes stored schedules', () => {
+    const d = data()
+    const s = d.schedules[d.activeId] as unknown as Record<string, unknown>
+    s.extra = 1
+    ;((s.phases as Record<string, unknown>[])[0] as Record<string, unknown>).color = 'nope'
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(d))
+    const loaded = loadData(st)
+    const ls = loaded?.schedules[d.activeId]
+    expect(ls).not.toHaveProperty('extra')
+    expect(ls?.phases[0]?.color).toMatch(/^#[0-9A-F]{6}$/)
+  })
+})

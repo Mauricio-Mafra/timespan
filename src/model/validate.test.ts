@@ -1,6 +1,13 @@
 import { PALETTE } from './palette'
 import { sampleSchedule, stressSchedules } from './samples'
-import { parseScheduleJson, renderableSchedule, validateSchedule } from './validate'
+import type { Schedule } from './types'
+import {
+  exceedsMaxSpan,
+  parseScheduleJson,
+  renderableSchedule,
+  sanitizeSchedule,
+  validateSchedule,
+} from './validate'
 
 const phase = (over = {}) => ({
   id: 'p1',
@@ -164,5 +171,32 @@ describe('parseScheduleJson sanitizing', () => {
     ]
     const colors = parse(o).phases.map((p) => p.color)
     expect(colors).toEqual([PALETTE[0], PALETTE[1], '#0F5BBF', PALETTE[3]])
+  })
+})
+
+describe('half-typed years and span cap', () => {
+  const base = sampleSchedule('en')
+  const mk = (start: string, end: string): Schedule => ({
+    ...base,
+    phases: [{ id: 'p', name: 'P', color: '#1D6FB8', start, end, tasks: [] }],
+    milestones: [],
+  })
+  it('drops a 0002 phase from the renderable schedule and reports an issue', () => {
+    const s = mk('0002-09-14', '2026-09-25')
+    expect(renderableSchedule(s).phases).toHaveLength(0)
+    expect(validateSchedule(s)).toContainEqual(
+      expect.objectContaining({ itemId: 'p', field: 'start', code: 'missing-date' }),
+    )
+  })
+  it('flags spans over 120 months', () => {
+    expect(exceedsMaxSpan(mk('2026-01-01', '2040-01-01'))).toBe(true)
+    expect(exceedsMaxSpan(mk('2026-01-01', '2036-01-01'))).toBe(false)
+  })
+  it('sanitizeSchedule strips extra props and fixes bad colors', () => {
+    const dirty = { ...mk('2026-01-01', '2026-02-01'), extra: 1 } as unknown as Schedule
+    ;(dirty.phases[0] as { color: string }).color = 'red'
+    const clean = sanitizeSchedule(dirty)
+    expect(clean).not.toHaveProperty('extra')
+    expect(clean.phases[0]?.color).toMatch(/^#[0-9A-F]{6}$/)
   })
 })

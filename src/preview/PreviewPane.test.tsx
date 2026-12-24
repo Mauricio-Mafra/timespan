@@ -54,3 +54,13 @@ test('a phase with end before start does not throw and is left out', () => {
   render(<PreviewPane />)
   expect(screen.getByText('Add a phase to see the preview')).toBeInTheDocument()
 })
+
+test('a schedule spanning more than 10 years shows tooLong and disables export', () => {
+  clearAll()
+  const id = appStore.getState().addPhase()
+  appStore.getState().updatePhase(id, { name: 'Long', start: '2026-01-01', end: '2040-01-01' })
+  render(<PreviewPane />)
+  expect(screen.getByText(/spans more than 10 years/)).toBeInTheDocument()
+  expect(screen.queryByTestId('calendar-svg')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /png/i })).toBeDisabled()
+})

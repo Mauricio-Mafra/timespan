@@ -38,7 +38,16 @@ for (const view of ['calendar', 'gantt'] as const) {
   }
 
   for (const [key, schedule] of Object.entries(stressSchedules)) {
-    if (key === 'empty') continue // empty shows the placeholder, no SVG
+    if (key === 'empty') {
+      test(`${view} empty placeholder`, async ({ page }) => {
+        await seed(page, schedule)
+        mkdirSync(OUT, { recursive: true })
+        await page.goto('./')
+        if (view === 'gantt') await page.getByRole('tab', { name: /gantt/i }).click()
+        await page.locator('.preview-empty').screenshot({ path: `${OUT}/empty-${view}.png` })
+      })
+      continue
+    }
     test(`${view} stress ${key}`, async ({ page }) => {
       await seed(page, schedule)
       await shoot(page, view, `stress-${key}`)

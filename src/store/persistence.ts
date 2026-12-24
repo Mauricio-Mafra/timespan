@@ -1,5 +1,5 @@
 import type { Schedule } from '../model/types'
-import { isSchedule } from '../model/validate'
+import { isSchedule, sanitizeSchedule } from '../model/validate'
 
 export interface AppData {
   version: 1
@@ -25,6 +25,7 @@ function isAppData(v: unknown): v is AppData {
       const s = schedules[id]
       return isSchedule(s) && s.id === id
     }) &&
+    new Set(d.order).size === d.order.length &&
     d.order.length === ids.length &&
     d.order.every((id) => ids.includes(id)) &&
     ids.includes(d.activeId)
@@ -39,7 +40,9 @@ export function loadData(storage: Storage): AppData | null {
     if (!isAppData(v)) return null
     return {
       version: 1,
-      schedules: v.schedules,
+      schedules: Object.fromEntries(
+        Object.entries(v.schedules).map(([id, s]) => [id, sanitizeSchedule(s)]),
+      ),
       order: v.order,
       activeId: v.activeId,
     }
@@ -75,7 +78,9 @@ export function startAutosave(store: Saveable, storage: Storage, delayMs = 500):
     pending = false
     const { version, schedules, order, activeId } = store.getState()
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify({ version, schedules, order, activeId }))
+      const json = JSON.stringify({ version, schedules, order, activeId })
+      // Skip identical writes so cross-tab sync cannot echo back and forth.
+      if (storage.getItem(STORAGE_KEY) !== json) storage.setItem(STORAGE_KEY, json)
     } catch {
       // Quota exceeded or storage disabled: keep working in memory.
     }

@@ -14,6 +14,7 @@ export const en = {
   'preview.gantt': 'Gantt',
   'gantt.labelHeader': 'Phases & tasks',
   'preview.empty': 'Add a phase to see the preview',
+  'preview.tooLong': 'This schedule spans more than 10 years — shorten it to see the preview',
   'settings.title': 'Schedule settings',
   'settings.titleField': 'Title',
   'settings.locale': 'Language',
