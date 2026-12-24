@@ -203,25 +203,32 @@ select {
   background: var(--color-bg);
 }
 
-.row-head {
+.row-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-2);
+  align-items: center;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) var(--actions-w);
+}
+
+/* actions column: n icon buttons of 40px + 4px gaps */
+.row-grid-phase {
+  --actions-w: 172px;
+}
+
+.row-grid-task {
+  --actions-w: 128px;
+}
+
+.row-grid-milestone {
+  --actions-w: 40px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) var(--actions-w);
+}
+
+.row-head {
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text-muted);
-  padding: 0 var(--space-2) var(--space-1);
-}
-
-.row-main {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.row-main.milestone-main {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  padding: 0 calc(var(--space-2) + 1px) var(--space-1);
 }
 
 .row-main input {

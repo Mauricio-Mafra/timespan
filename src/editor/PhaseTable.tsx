@@ -29,14 +29,14 @@ export default function PhaseTable() {
       <h2 className="card-title" id="phases-heading">
         {t(locale, 'phases.title')}
       </h2>
-      {phases.length > 0 && <RowHeader locale={locale} last={null} />}
+      {phases.length > 0 && <RowHeader locale={locale} variant="phase" />}
       <ul className="rows">
         {phases.map((p, idx) => {
           const mine = issues.filter((i) => i.itemId === p.id)
           const open = expanded.has(p.id)
           return (
             <li key={p.id} className="row">
-              <div className="row-main">
+              <div className="row-main row-grid row-grid-phase">
                 <input
                   type="text"
                   aria-label={t(locale, 'field.phaseName')}

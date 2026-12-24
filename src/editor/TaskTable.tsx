@@ -19,13 +19,13 @@ export default function TaskTable({ phase, locale, issues, onAdd }: Props) {
 
   return (
     <fieldset className="task-table" aria-label={t(locale, 'tasks.label', { name: phase.name })}>
-      {phase.tasks.length > 0 && <RowHeader locale={locale} last={null} />}
+      {phase.tasks.length > 0 && <RowHeader locale={locale} variant="task" />}
       <ul className="rows">
         {phase.tasks.map((task, idx) => {
           const mine = issues.filter((i) => i.itemId === task.id)
           return (
             <li key={task.id} className="row row-task">
-              <div className="row-main">
+              <div className="row-main row-grid row-grid-task">
                 <input
                   type="text"
                   aria-label={t(locale, 'field.taskName')}

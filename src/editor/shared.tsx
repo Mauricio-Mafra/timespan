@@ -54,17 +54,14 @@ export function IssueMessages({
   )
 }
 
-export function RowHeader({
-  locale,
-  last,
-}: {
-  locale: Locale
-  last: 'col.color' | 'col.date' | null
-}) {
+export type RowVariant = 'phase' | 'task' | 'milestone'
+
+/** Header labels sharing the exact grid of the rows they label (class `row-grid-<variant>`). */
+export function RowHeader({ locale, variant }: { locale: Locale; variant: RowVariant }) {
   return (
-    <div className="row-head" aria-hidden="true">
+    <div className={`row-head row-grid row-grid-${variant}`} aria-hidden="true">
       <span>{t(locale, 'col.name')}</span>
-      {last === 'col.date' ? (
+      {variant === 'milestone' ? (
         <span>{t(locale, 'col.date')}</span>
       ) : (
         <>
@@ -72,6 +69,7 @@ export function RowHeader({
           <span>{t(locale, 'col.end')}</span>
         </>
       )}
+      <span />
     </div>
   )
 }

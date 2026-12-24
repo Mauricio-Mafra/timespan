@@ -115,11 +115,18 @@ test('milestones can be added, edited and deleted', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Add milestone' }))
   const ms = active().milestones[active().milestones.length - 1]
   expect(ms).toBeDefined()
-  fireEvent.change(screen.getByLabelText(`Date of ${ms?.name}`), { target: { value: '' } })
-  expect(
-    screen.getAllByRole('alert').some((a) => a.textContent === 'Date is missing or invalid'),
-  ).toBe(true)
-  await userEvent.click(screen.getByRole('button', { name: `Delete milestone ${ms?.name}` }))
+  const dateInput = screen.getByLabelText(`Date of ${ms?.name}`)
+  const row = dateInput.closest('li') as HTMLElement
+  fireEvent.change(dateInput, { target: { value: '' } })
+  const alert = within(row).getByRole('alert')
+  expect(alert).toHaveTextContent('Date is missing or invalid')
+  expect(within(row).getByLabelText(`Date of ${ms?.name}`)).toHaveAttribute(
+    'aria-describedby',
+    alert.id,
+  )
+  fireEvent.change(within(row).getByLabelText('Milestone name'), { target: { value: 'Launch' } })
+  expect(active().milestones.find((m) => m.id === ms?.id)?.name).toBe('Launch')
+  await userEvent.click(screen.getByRole('button', { name: 'Delete milestone Launch' }))
   expect(active().milestones.find((m) => m.id === ms?.id)).toBeUndefined()
 })
 
@@ -134,4 +141,67 @@ test('table labels follow the schedule locale', () => {
   appStore.getState().updateSettings({ locale: 'pt-BR' })
   render(<App />)
   expect(screen.getByRole('button', { name: 'Adicionar fase' })).toBeInTheDocument()
+})
+
+async function setupPhaseWithTasks() {
+  const id = addNamedPhase('Omega', '2026-09-10', '2026-09-30')
+  render(<App />)
+  await userEvent.click(
+    within(rowOf('Omega')).getByRole('button', { name: 'Expand tasks of Omega' }),
+  )
+  const phaseTasks = () => active().phases.find((p) => p.id === id)?.tasks ?? []
+  await userEvent.click(screen.getByRole('button', { name: 'Add task' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Add task' }))
+  const [a, b] = phaseTasks()
+  if (!a || !b) throw new Error('tasks not added')
+  appStore.getState().updateTask(id, a.id, { name: 'Task A' })
+  appStore.getState().updateTask(id, b.id, { name: 'Task B' })
+  return { id, phaseTasks }
+}
+
+test('tasks can be added, reordered and deleted', async () => {
+  const { phaseTasks } = await setupPhaseWithTasks()
+  const names = () => phaseTasks().map((x) => x.name)
+  expect(names()).toEqual(['Task A', 'Task B'])
+  await userEvent.click(screen.getByRole('button', { name: 'Move Task B up' }))
+  expect(names()).toEqual(['Task B', 'Task A'])
+  await userEvent.click(screen.getByRole('button', { name: 'Move Task B down' }))
+  expect(names()).toEqual(['Task A', 'Task B'])
+  await userEvent.click(screen.getByRole('button', { name: 'Delete task Task A' }))
+  expect(names()).toEqual(['Task B'])
+  expect(screen.queryByDisplayValue('Task A')).not.toBeInTheDocument()
+})
+
+test('a task with end before start shows an alert linked to its end input', async () => {
+  const { id, phaseTasks } = await setupPhaseWithTasks()
+  const task = phaseTasks()[0]
+  fireEvent.change(screen.getByLabelText('End of Task A'), { target: { value: '2026-09-01' } })
+  expect(active().phases.find((p) => p.id === id)?.tasks[0]?.id).toBe(task?.id)
+  const row = rowOf('Task A')
+  const alert = within(row).getByRole('alert')
+  expect(alert).toHaveTextContent('The end date is before the start date')
+  const end = within(row).getByLabelText('End of Task A')
+  expect(end).toHaveAttribute('aria-invalid', 'true')
+  expect(end).toHaveAttribute('aria-describedby', alert.id)
+})
+
+test('swatches expose the selected color through aria-pressed', async () => {
+  addNamedPhase('Sigma', '2026-09-10', '2026-09-20')
+  render(<App />)
+  const row = rowOf('Sigma')
+  const pressed = () =>
+    within(row)
+      .getAllByRole('button', { pressed: true })
+      .map((b) => b.getAttribute('aria-label'))
+  const pick = PALETTE[5] as string
+  await userEvent.click(within(row).getByRole('button', { name: `Color ${pick} for Sigma` }))
+  expect(pressed()).toEqual([`Color ${pick} for Sigma`])
+})
+
+test('French renders column and button labels', () => {
+  appStore.getState().updateSettings({ locale: 'fr' })
+  render(<App />)
+  expect(screen.getByRole('button', { name: 'Ajouter une phase' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Ajouter un jalon' })).toBeInTheDocument()
+  expect(screen.getAllByText('Début').length).toBeGreaterThan(0)
 })

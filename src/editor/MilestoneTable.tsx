@@ -15,13 +15,13 @@ export default function MilestoneTable() {
       <h2 className="card-title" id="milestones-heading">
         {t(locale, 'milestones.title')}
       </h2>
-      {milestones.length > 0 && <RowHeader locale={locale} last="col.date" />}
+      {milestones.length > 0 && <RowHeader locale={locale} variant="milestone" />}
       <ul className="rows">
         {milestones.map((m) => {
           const mine = issues.filter((i) => i.itemId === m.id)
           return (
             <li key={m.id} className="row">
-              <div className="row-main milestone-main">
+              <div className="row-main row-grid row-grid-milestone">
                 <input
                   type="text"
                   aria-label={t(locale, 'field.milestoneName')}
