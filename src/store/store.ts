@@ -4,7 +4,7 @@ import { detectLocale, t } from '../i18n/i18n'
 import { addDaysISO, parseDay, todayISO } from '../model/dates'
 import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
-import type { Locale, Milestone, Phase, Schedule, Task } from '../model/types'
+import type { ISODate, Locale, Milestone, Phase, Schedule, Task } from '../model/types'
 import { type AppData, loadData, safeStorage } from './persistence'
 
 export type { AppData } from './persistence'
@@ -16,7 +16,7 @@ export interface Actions {
   setActive(id: string): void
   setLocale(locale: Locale): void
   updateSettings(patch: Partial<Pick<Schedule, 'title' | 'weekStartsOn'>>): void
-  addPhase(): string
+  addPhase(range?: { start: ISODate; end: ISODate }): string
   updatePhase(id: string, patch: Partial<Omit<Phase, 'id' | 'tasks'>>): void
   removePhase(id: string): void
   movePhase(id: string, dir: -1 | 1): void
@@ -137,17 +137,17 @@ export function createAppStore(initial: AppData) {
         edit((s) => ({ ...s, ...patch }))
       },
 
-      addPhase() {
+      addPhase(range) {
         const id = newId()
         const s = active()
         const last = s.phases[s.phases.length - 1]
-        const start = shiftOrToday(last?.end, 1)
+        const start = range?.start ?? shiftOrToday(last?.end, 1)
         const n = s.phases.length + 1
         const phase: Phase = {
           id,
           name: t(get().locale, 'phase.defaultName', { n }),
           start,
-          end: addDaysISO(start, 13),
+          end: range?.end ?? addDaysISO(start, 13),
           color: PALETTE[s.phases.length % PALETTE.length] as string,
           tasks: [],
         }

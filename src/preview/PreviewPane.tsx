@@ -71,7 +71,7 @@ export default function PreviewPane() {
             {t(locale, tooLong ? 'preview.tooLong' : 'preview.empty')}
           </p>
         ) : view === 'calendar' ? (
-          <CalendarView schedule={schedule} locale={locale} ref={svgRef} />
+          <CalendarView schedule={schedule} locale={locale} interactive ref={svgRef} />
         ) : (
           <GanttView schedule={schedule} locale={locale} ref={svgRef} />
         )}

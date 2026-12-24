@@ -35,7 +35,7 @@ export default function PhaseTable() {
           const mine = issues.filter((i) => i.itemId === p.id)
           const open = expanded.has(p.id)
           return (
-            <li key={p.id} className="row">
+            <li key={p.id} className="row" data-phase-row={p.id}>
               <div className="row-main row-grid row-grid-phase">
                 <input
                   type="text"

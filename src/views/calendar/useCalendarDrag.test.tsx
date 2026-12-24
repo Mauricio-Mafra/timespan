@@ -1,0 +1,244 @@
+import { act, fireEvent, render } from '@testing-library/react'
+import { Profiler } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Schedule } from '../../model/types'
+import { appStore, freshData, selectActive, selectLocale, useStore } from '../../store/store'
+import CalendarView from './CalendarView'
+
+function seed(): Schedule {
+  const s = selectActive(appStore.getState())
+  return {
+    ...s,
+    title: 'T',
+    phases: [
+      { id: 'a', name: 'A', start: '2026-11-03', end: '2026-11-06', color: '#1B6B93', tasks: [] },
+      { id: 'p', name: 'P', start: '2026-11-16', end: '2026-11-20', color: '#2E7D32', tasks: [] },
+      { id: 'r', name: 'R', start: '2026-11-18', end: '2026-11-24', color: '#C0392B', tasks: [] },
+    ],
+    milestones: [{ id: 'm', name: 'M', date: '2026-11-12' }],
+  }
+}
+
+function Harness() {
+  const s = useStore(selectActive)
+  const locale = useStore(selectLocale)
+  return <CalendarView schedule={s} locale={locale} interactive />
+}
+
+const mouse = { pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }
+let container: HTMLElement
+let svg: Element
+let commits = 0
+
+function tile(date: string): Element {
+  const el = container.querySelector(`[data-date="${date}"]`)
+  if (!el) throw new Error(`no tile ${date}`)
+  return el
+}
+function over(date: string | null) {
+  vi.spyOn(document, 'elementFromPoint').mockImplementation(() => (date ? tile(date) : null))
+}
+function down(target: Element, init: object = mouse) {
+  fireEvent.pointerDown(target, init)
+}
+function moveTo(date: string | null) {
+  over(date)
+  fireEvent.pointerMove(svg, mouse)
+}
+function up(date: string | null) {
+  over(date)
+  fireEvent.pointerUp(svg, mouse)
+}
+const phases = () => selectActive(appStore.getState()).phases
+const omit = () => container.querySelectorAll('[data-export="omit"]').length
+const months = () => container.querySelectorAll('[data-month-header]').length
+
+beforeEach(() => {
+  // jsdom does not implement elementFromPoint; give spyOn something to wrap.
+  document.elementFromPoint ??= () => null
+  appStore.setState(freshData())
+  appStore.getState().setLocale('en')
+  const id = appStore.getState().activeId
+  appStore.setState({ schedules: { [id]: seed() } })
+  commits = 0
+  const r = render(
+    <Profiler id="cal" onRender={() => commits++}>
+      <Harness />
+    </Profiler>,
+  )
+  container = r.container
+  svg = container.querySelector('svg') as Element
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('calendar drag', () => {
+  it('drag across empty days creates a phase', () => {
+    down(tile('2026-11-10'))
+    moveTo('2026-11-11')
+    moveTo('2026-11-12')
+    up('2026-11-12')
+    const added = phases()[3]
+    expect([added?.start, added?.end]).toEqual(['2026-11-10', '2026-11-12'])
+    expect(phases()).toHaveLength(4)
+  })
+
+  it('click without moving changes nothing', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'))
+    up('2026-11-10')
+    down(tile('2026-11-04'))
+    up('2026-11-04')
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('dragging a phase end resizes it', () => {
+    down(tile('2026-11-06').querySelector('[data-phase-id="a"]') as Element)
+    moveTo('2026-11-08')
+    up('2026-11-08')
+    expect(phases()[0]?.end).toBe('2026-11-08')
+    expect(phases()[0]?.start).toBe('2026-11-03')
+  })
+
+  it("dragging a stripe on an overlapping day moves that stripe's phase", () => {
+    down(tile('2026-11-19').querySelector('[data-phase-id="r"]') as Element)
+    moveTo('2026-11-21')
+    up('2026-11-21')
+    const [a, p, r] = phases()
+    expect([a?.start, a?.end]).toEqual(['2026-11-03', '2026-11-06'])
+    expect([p?.start, p?.end]).toEqual(['2026-11-16', '2026-11-20'])
+    expect([r?.start, r?.end]).toEqual(['2026-11-20', '2026-11-26'])
+  })
+
+  it('dragging a milestone moves it', () => {
+    down(tile('2026-11-12').querySelector('[data-milestone-id]') as Element)
+    moveTo('2026-11-13')
+    up('2026-11-13')
+    expect(selectActive(appStore.getState()).milestones[0]?.date).toBe('2026-11-13')
+  })
+
+  it('Esc cancels', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    expect(omit()).toBeGreaterThan(0)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(omit()).toBe(0)
+    up('2026-11-12')
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('release outside on create cancels', () => {
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    up(null)
+    expect(phases()).toHaveLength(3)
+    expect(omit()).toBe(0)
+  })
+
+  it('moving outside keeps the last valid day', () => {
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    moveTo(null)
+    expect(omit()).toBe(3)
+  })
+
+  it('a stale target commits nothing and shows no highlight', () => {
+    down(tile('2026-11-06').querySelector('[data-phase-id="a"]') as Element)
+    act(() => appStore.getState().removePhase('a'))
+    moveTo('2026-11-08')
+    expect(omit()).toBe(0)
+    up('2026-11-08')
+    expect(phases().map((p) => p.id)).toEqual(['p', 'r'])
+  })
+
+  it('highlight is marked omit and extra month appears while dragging', () => {
+    const before = months()
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    expect(omit()).toBe(3)
+    expect(months()).toBe(before + 1)
+    up('2026-11-12')
+    expect(omit()).toBe(0)
+    expect(months()).toBe(before)
+  })
+
+  it('the extra month appears only once the drag leaves its origin day', () => {
+    const before = months()
+    down(tile('2026-11-10'))
+    expect(months()).toBe(before)
+    moveTo('2026-11-10')
+    expect(months()).toBe(before)
+    moveTo('2026-11-11')
+    expect(months()).toBe(before + 1)
+    moveTo('2026-11-10')
+    expect(months()).toBe(before + 1)
+  })
+
+  it('a move with no buttons pressed cancels (lost pointerup)', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    expect(omit()).toBe(3)
+    over('2026-11-13')
+    fireEvent.pointerMove(svg, { ...mouse, buttons: 0 })
+    expect(omit()).toBe(0)
+    up('2026-11-13')
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('losing pointer capture cancels', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    fireEvent.lostPointerCapture(svg, mouse)
+    expect(omit()).toBe(0)
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('a right-button press does nothing', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'), { ...mouse, button: 2, buttons: 2 })
+    moveTo('2026-11-12')
+    up('2026-11-12')
+    expect(omit()).toBe(0)
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('a repeated move over the same day does not re-render', () => {
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    const after = commits
+    moveTo('2026-11-12')
+    moveTo('2026-11-12')
+    moveTo(null)
+    expect(commits).toBe(after)
+    moveTo('2026-11-13')
+    expect(commits).toBe(after + 1)
+  })
+
+  it('touch pointers are ignored', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    const touch = { ...mouse, pointerType: 'touch' }
+    down(tile('2026-11-10'), touch)
+    over('2026-11-12')
+    fireEvent.pointerMove(svg, touch)
+    fireEvent.pointerUp(svg, touch)
+    expect(omit()).toBe(0)
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('does nothing when not interactive', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    const r = render(<CalendarView schedule={before} locale="en" />)
+    const plain = r.container.querySelector('svg') as Element
+    const t = r.container.querySelector('[data-date="2026-11-10"]') as Element
+    fireEvent.pointerDown(t, mouse)
+    over('2026-11-12')
+    fireEvent.pointerMove(plain, mouse)
+    fireEvent.pointerUp(plain, mouse)
+    expect(r.container.querySelectorAll('[data-export="omit"]')).toHaveLength(0)
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+})

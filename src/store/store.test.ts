@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { todayISO } from '../model/dates'
+import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
 import type { AppData } from './persistence'
 import { createAppStore, freshData, selectActive, selectLocale } from './store'
@@ -26,6 +27,16 @@ describe('phases', () => {
     expect(p1?.name).toBe('Phase 1')
     expect(p2?.name).toBe('Phase 2')
     expect(p1?.start).toBe(todayISO())
+  })
+  it('addPhase with a range uses it', () => {
+    const store = fresh()
+    store.getState().addPhase()
+    const id = store.getState().addPhase({ start: '2026-09-01', end: '2026-09-03' })
+    const p = selectActive(store.getState()).phases[1]
+    expect(p?.id).toBe(id)
+    expect([p?.start, p?.end]).toEqual(['2026-09-01', '2026-09-03'])
+    expect(p?.name).toBe('Phase 2')
+    expect(p?.color).toBe(PALETTE[1])
   })
   it('does not throw when the last phase has an invalid end', () => {
     const store = fresh()

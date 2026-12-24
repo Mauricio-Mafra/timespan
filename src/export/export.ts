@@ -26,7 +26,7 @@ const HALO_RESET = ['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap
 
 /**
  * Returns a cleaned clone of `svg` ready for export; the live DOM is never touched.
- * - `<title>` tooltips are removed.
+ * - `<title>` tooltips and `[data-export="omit"]` elements (interaction overlays) are removed.
  * - pdf: svg2pdf ignores `paint-order`, so each stroked text is split into a halo copy
  *   (stroke only) followed by the plain fill text, and `font-family` becomes `Inter`.
  */
@@ -35,7 +35,7 @@ export function prepareSvgForExport(
   opts: { target: 'png' | 'pdf' },
 ): SVGSVGElement {
   const clone = svg.cloneNode(true) as SVGSVGElement
-  for (const t of clone.querySelectorAll('title')) t.remove()
+  for (const t of clone.querySelectorAll('title, [data-export="omit"]')) t.remove()
   if (opts.target === 'pdf') {
     for (const text of [...clone.querySelectorAll('text[paint-order="stroke"]')]) {
       const stroke = text.getAttribute('stroke')

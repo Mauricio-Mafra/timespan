@@ -12,6 +12,7 @@ import {
   legendMetrics,
   truncateToWidth,
 } from './textMetrics'
+import { useCalendarDrag } from './useCalendarDrag'
 
 const GUTTER = 16
 const COLS = 4
@@ -29,7 +30,19 @@ const MILESTONE_SHIFT = 4
 const MILESTONE_DROP = 3
 const MILESTONE_R = 6
 
-function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid: string }) {
+function Tile({
+  day,
+  x,
+  y,
+  uid,
+  highlight,
+}: {
+  day: CalendarDay
+  x: number
+  y: number
+  uid: string
+  highlight: boolean
+}) {
   const colors = day.phaseColors
   const clipId = `${uid}-${day.date}`
   const first = colors[0]
@@ -49,6 +62,7 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
                 // biome-ignore lint/suspicious/noArrayIndexKey: stripes are positional, in phase order
                 key={i}
                 data-fill={c}
+                data-phase-id={day.phaseIds[i]}
                 x={x}
                 y={y + i * bandH}
                 width={TILE_W}
@@ -73,6 +87,7 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
         x={x + TILE_W / 2 - (day.milestones.length > 0 ? MILESTONE_SHIFT : 0)}
         y={y + TILE_H / 2 + 4.5 + (day.milestones.length > 0 ? MILESTONE_DROP : 0)}
         textAnchor="middle"
+        pointerEvents="none"
         fontFamily={FONT}
         fontSize={13}
         fontWeight={first ? 700 : 400}
@@ -85,12 +100,28 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
         {day.day}
       </text>
       {day.milestones.length > 0 && (
-        <Diamond
-          cx={x + TILE_W - MILESTONE_R - 1}
-          cy={y + MILESTONE_R + 1}
-          r={MILESTONE_R}
-          fill="#FFFFFF"
+        <g data-milestone-id={day.milestoneIds[0]}>
+          <Diamond
+            cx={x + TILE_W - MILESTONE_R - 1}
+            cy={y + MILESTONE_R + 1}
+            r={MILESTONE_R}
+            fill="#FFFFFF"
+            stroke={NAVY}
+          />
+        </g>
+      )}
+      {highlight && (
+        <rect
+          data-export="omit"
+          x={x}
+          y={y}
+          width={TILE_W}
+          height={TILE_H}
+          rx={6}
+          fill="none"
           stroke={NAVY}
+          strokeWidth={2}
+          pointerEvents="none"
         />
       )}
     </g>
@@ -156,14 +187,17 @@ function Legend({ entries, y, uid }: { entries: LegendEntry[]; y: number; uid: s
 export default function CalendarView({
   schedule,
   locale,
+  interactive = false,
   ref,
 }: {
   schedule: Schedule
   locale: Locale
+  interactive?: boolean
   ref?: Ref<SVGSVGElement>
 }) {
   const uid = `cal${useId().replaceAll(':', '')}`
-  const layout = computeCalendar(schedule, locale)
+  const drag = useCalendarDrag(schedule, interactive)
+  const layout = computeCalendar(schedule, locale, { extraMonths: drag.dragging ? 1 : 0 })
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
 
@@ -192,6 +226,9 @@ export default function CalendarView({
       ref={ref}
       viewBox={`0 0 ${W} ${height}`}
       xmlns="http://www.w3.org/2000/svg"
+      className={interactive ? 'calendar-interactive' : undefined}
+      style={drag.cursor ? { cursor: drag.cursor } : undefined}
+      {...(interactive ? drag.handlers : {})}
     >
       <rect x={0} y={0} width={W} height={height} fill="#FFFFFF" />
       {hasTitle && (
@@ -257,6 +294,7 @@ export default function CalendarView({
                   x={x + PAD + di * PITCH_X}
                   y={cy + HEADER_H + WEEKDAY_H + wi * PITCH_Y}
                   uid={uid}
+                  highlight={drag.highlight.has(d.date)}
                 />
               ) : null,
             ),
