@@ -176,3 +176,29 @@ function addDay(s: string, n: number): string {
   const p = (x: number) => String(x).padStart(2, '0')
   return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`
 }
+
+describe('localized defaults', () => {
+  it('names new phases, tasks and milestones in the active schedule locale', () => {
+    const store = fresh()
+    store.getState().updateSettings({ locale: 'pt-BR' })
+    store.getState().addPhase()
+    store.getState().addPhase()
+    const p3 = store.getState().addPhase()
+    store.getState().addTask(p3)
+    store.getState().addMilestone()
+    const s = selectActive(store.getState())
+    expect(s.phases[2]?.name).toBe('Fase 3')
+    expect(s.phases[2]?.tasks[0]?.name).toBe('Tarefa 1')
+    expect(s.milestones[0]?.name).toBe('Marco')
+  })
+  it('uses French names', () => {
+    const store = fresh()
+    store.getState().updateSettings({ locale: 'fr' })
+    const p = store.getState().addPhase()
+    store.getState().addTask(p)
+    store.getState().addMilestone()
+    const s = selectActive(store.getState())
+    expect(s.phases[0]?.tasks[0]?.name).toBe('Tâche 1')
+    expect(s.milestones[0]?.name).toBe('Jalon')
+  })
+})
