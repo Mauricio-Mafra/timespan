@@ -53,21 +53,43 @@ interface Saveable {
   subscribe(listener: (state: AppData, prev: AppData) => void): () => void
 }
 
-export function startAutosave(store: Saveable, storage: Storage, delayMs = 500): () => void {
+export function safeStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null
+  } catch {
+    return null
+  }
+}
+
+export interface Autosave {
+  flush(): void
+  dispose(): void
+}
+
+export function startAutosave(store: Saveable, storage: Storage, delayMs = 500): Autosave {
   let timer: ReturnType<typeof setTimeout> | undefined
+  let pending = false
+  const flush = () => {
+    clearTimeout(timer)
+    if (!pending) return
+    pending = false
+    const { version, schedules, order, activeId } = store.getState()
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify({ version, schedules, order, activeId }))
+    } catch {
+      // Quota exceeded or storage disabled: keep working in memory.
+    }
+  }
   const unsubscribe = store.subscribe(() => {
+    pending = true
     clearTimeout(timer)
-    timer = setTimeout(() => {
-      const { version, schedules, order, activeId } = store.getState()
-      try {
-        storage.setItem(STORAGE_KEY, JSON.stringify({ version, schedules, order, activeId }))
-      } catch {
-        // Quota exceeded or storage disabled: keep working in memory.
-      }
-    }, delayMs)
+    timer = setTimeout(flush, delayMs)
   })
-  return () => {
-    clearTimeout(timer)
-    unsubscribe()
+  return {
+    flush,
+    dispose() {
+      unsubscribe()
+      flush()
+    },
   }
 }

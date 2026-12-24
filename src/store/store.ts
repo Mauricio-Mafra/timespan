@@ -4,7 +4,7 @@ import { addDaysISO, parseDay, todayISO } from '../model/dates'
 import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
 import type { Locale, Milestone, Phase, Schedule, Task } from '../model/types'
-import { type AppData, loadData } from './persistence'
+import { type AppData, loadData, safeStorage } from './persistence'
 
 export type { AppData } from './persistence'
 
@@ -236,10 +236,12 @@ export function createAppStore(initial: AppData) {
   })
 }
 
-export const store = createAppStore(
-  (typeof localStorage === 'undefined' ? null : loadData(localStorage)) ?? freshData(),
+const initialStorage = safeStorage()
+
+export const appStore = createAppStore(
+  (initialStorage ? loadData(initialStorage) : null) ?? freshData(),
 )
 
 export function useStore<T>(selector: (state: AppState) => T): T {
-  return useZustand(store, selector)
+  return useZustand(appStore, selector)
 }

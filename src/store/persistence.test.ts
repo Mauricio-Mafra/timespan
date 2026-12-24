@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sampleSchedule } from '../model/samples'
-import { type AppData, loadData, STORAGE_KEY, startAutosave } from './persistence'
+import { type AppData, loadData, STORAGE_KEY, safeStorage, startAutosave } from './persistence'
 import { createAppStore } from './store'
 
 function memoryStorage(): Storage {
@@ -91,14 +91,38 @@ describe('startAutosave', () => {
     expect(saved.setActive).toBeUndefined()
   })
 
-  it('stops writing after the returned disposer is called', () => {
+  it('dispose flushes a pending edit and stops further writes', () => {
     const st = memoryStorage()
     const spy = vi.spyOn(st, 'setItem')
     const store = createAppStore(data())
-    const stop = startAutosave(store, st)
+    const auto = startAutosave(store, st)
     store.getState().updateSettings({ title: 'x' })
-    stop()
+    auto.dispose()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(st.getItem(STORAGE_KEY) ?? '').schedules[data().activeId].title).toBe('x')
+    store.getState().updateSettings({ title: 'y' })
     vi.advanceTimersByTime(1000)
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('flush writes immediately once and the timer does not write again', () => {
+    const st = memoryStorage()
+    const spy = vi.spyOn(st, 'setItem')
+    const store = createAppStore(data())
+    const auto = startAutosave(store, st)
+    store.getState().updateSettings({ title: 'x' })
+    auto.flush()
+    expect(spy).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1000)
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
+  it('flush and dispose do not write when nothing is pending', () => {
+    const st = memoryStorage()
+    const spy = vi.spyOn(st, 'setItem')
+    const auto = startAutosave(createAppStore(data()), st)
+    auto.flush()
+    auto.dispose()
     expect(spy).not.toHaveBeenCalled()
   })
 
@@ -111,5 +135,18 @@ describe('startAutosave', () => {
     startAutosave(store, st)
     store.getState().updateSettings({ title: 'x' })
     expect(() => vi.advanceTimersByTime(500)).not.toThrow()
+  })
+})
+
+describe('safeStorage', () => {
+  afterEach(() => vi.restoreAllMocks())
+  it('returns null when the localStorage getter throws', () => {
+    vi.spyOn(globalThis, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    expect(safeStorage()).toBeNull()
+  })
+  it('returns the storage when available', () => {
+    expect(safeStorage()).toBe(globalThis.localStorage)
   })
 })
