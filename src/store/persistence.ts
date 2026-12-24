@@ -25,11 +25,14 @@ function isAppData(v: unknown): v is AppData {
       const s = schedules[id]
       return isSchedule(s) && s.id === id
     }) &&
-    new Set(d.order).size === d.order.length &&
-    d.order.length === ids.length &&
-    d.order.every((id) => ids.includes(id)) &&
     ids.includes(d.activeId)
   )
+}
+
+/** Keeps the stored order, minus duplicates and unknown ids, then appends any schedule it missed. */
+function repairOrder(order: string[], ids: string[]): string[] {
+  const kept = [...new Set(order)].filter((id) => ids.includes(id))
+  return [...kept, ...ids.filter((id) => !kept.includes(id))]
 }
 
 export function loadData(storage: Storage): AppData | null {
@@ -43,7 +46,7 @@ export function loadData(storage: Storage): AppData | null {
       schedules: Object.fromEntries(
         Object.entries(v.schedules).map(([id, s]) => [id, sanitizeSchedule(s)]),
       ),
-      order: v.order,
+      order: repairOrder(v.order, Object.keys(v.schedules)),
       activeId: v.activeId,
     }
   } catch {
