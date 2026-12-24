@@ -55,4 +55,9 @@ export const fr: Record<MessageKey, string> = {
   'phase.expand': 'Développer les tâches de {name}',
   'phase.collapse': 'Réduire les tâches de {name}',
   'tasks.label': 'Tâches de {name}',
+  'export.png': 'PNG',
+  'export.pdf': 'PDF',
+  'export.pngLabel': 'Exporter en PNG',
+  'export.pdfLabel': 'Exporter en PDF',
+  'export.error': "Échec de l'export. Réessayez.",
 }

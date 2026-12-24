@@ -53,6 +53,11 @@ export const en = {
   'phase.expand': 'Expand tasks of {name}',
   'phase.collapse': 'Collapse tasks of {name}',
   'tasks.label': 'Tasks of {name}',
+  'export.png': 'PNG',
+  'export.pdf': 'PDF',
+  'export.pngLabel': 'Export as PNG',
+  'export.pdfLabel': 'Export as PDF',
+  'export.error': 'Export failed. Try again.',
 } as const
 
 export type MessageKey = keyof typeof en

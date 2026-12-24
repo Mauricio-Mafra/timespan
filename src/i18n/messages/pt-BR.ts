@@ -55,4 +55,9 @@ export const ptBR: Record<MessageKey, string> = {
   'phase.expand': 'Expandir tarefas de {name}',
   'phase.collapse': 'Recolher tarefas de {name}',
   'tasks.label': 'Tarefas de {name}',
+  'export.png': 'PNG',
+  'export.pdf': 'PDF',
+  'export.pngLabel': 'Exportar como PNG',
+  'export.pdfLabel': 'Exportar como PDF',
+  'export.error': 'Falha na exportação. Tente novamente.',
 }
