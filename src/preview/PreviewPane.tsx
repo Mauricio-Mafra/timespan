@@ -1,0 +1,70 @@
+import { type KeyboardEvent, useId, useMemo, useRef, useState } from 'react'
+import { t } from '../i18n/i18n'
+import { renderableSchedule } from '../model/validate'
+import { selectActive, useStore } from '../store/store'
+import CalendarView from '../views/calendar/CalendarView'
+import GanttView from '../views/gantt/GanttView'
+
+const VIEWS = ['calendar', 'gantt'] as const
+type View = (typeof VIEWS)[number]
+
+export default function PreviewPane() {
+  const id = useId()
+  const active = useStore(selectActive)
+  const locale = active.locale
+  const [view, setView] = useState<View>('calendar')
+  const svgRef = useRef<SVGSVGElement>(null)
+  const schedule = useMemo(() => renderableSchedule(active), [active])
+  const empty = schedule.phases.length === 0 && schedule.milestones.length === 0
+
+  const tabId = (v: View) => `${id}-tab-${v}`
+  const panelId = `${id}-panel`
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    e.preventDefault()
+    const step = e.key === 'ArrowRight' ? 1 : -1
+    const next = VIEWS[(VIEWS.indexOf(view) + step + VIEWS.length) % VIEWS.length]
+    setView(next)
+    document.getElementById(tabId(next))?.focus()
+  }
+
+  return (
+    <div className="preview card">
+      <div className="preview-toolbar">
+        <div
+          role="tablist"
+          aria-label={t(locale, 'preview.tabs')}
+          className="preview-tabs"
+          onKeyDown={onKeyDown}
+        >
+          {VIEWS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              id={tabId(v)}
+              aria-selected={view === v}
+              aria-controls={panelId}
+              tabIndex={view === v ? 0 : -1}
+              className="preview-tab"
+              onClick={() => setView(v)}
+            >
+              {t(locale, v === 'calendar' ? 'preview.calendar' : 'preview.gantt')}
+            </button>
+          ))}
+        </div>
+        <div className="preview-actions" data-slot="export" />
+      </div>
+      <div role="tabpanel" id={panelId} aria-labelledby={tabId(view)} className="preview-panel">
+        {empty ? (
+          <p className="preview-empty">{t(locale, 'preview.empty')}</p>
+        ) : view === 'calendar' ? (
+          <CalendarView schedule={schedule} ref={svgRef} />
+        ) : (
+          <GanttView schedule={schedule} ref={svgRef} />
+        )}
+      </div>
+    </div>
+  )
+}
