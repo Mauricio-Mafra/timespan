@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import MilestoneTable from './editor/MilestoneTable'
+import PhaseTable from './editor/PhaseTable'
 import ScheduleList from './editor/ScheduleList'
 import ScheduleSettings from './editor/ScheduleSettings'
 import { t } from './i18n/i18n'
@@ -18,6 +20,8 @@ export default function App() {
         <section className="pane pane-editor" aria-label={t(locale, 'editor.label')}>
           <ScheduleList />
           <ScheduleSettings />
+          <PhaseTable />
+          <MilestoneTable />
         </section>
         <section className="pane pane-preview" aria-label={t(locale, 'preview.label')}>
           {/* Replaced by <PreviewPane /> in Task 4.3 */}
