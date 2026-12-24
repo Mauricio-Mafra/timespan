@@ -124,6 +124,12 @@ body {
   background: #fff;
 }
 
+.preview-panel svg.calendar-interactive {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+
 .preview-empty {
   margin: 0;
   padding: var(--space-6);
