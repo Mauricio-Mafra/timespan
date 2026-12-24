@@ -98,3 +98,49 @@ describe('computeCalendar', () => {
     expect(e.weekdays).toHaveLength(7)
   })
 })
+
+describe('computeCalendar ids and extra months', () => {
+  const base = sampleSchedule('en')
+  const mk = (phases: [string, string, string][], milestones: [string, string][] = []) => ({
+    ...base,
+    phases: phases.map(([id, start, end]) => ({
+      id,
+      name: id,
+      start,
+      end,
+      color: '#3366CC',
+      tasks: [],
+    })),
+    milestones: milestones.map(([id, date]) => ({ id, name: id, date })),
+  })
+
+  it('exposes phase ids per day in phase order', () => {
+    const l = computeCalendar(
+      mk([
+        ['a', '2026-09-01', '2026-09-10'],
+        ['b', '2026-09-05', '2026-09-15'],
+      ]),
+      'en',
+    )
+    expect(findDay(l, '2026-09-07')?.phaseIds).toEqual(['a', 'b'])
+    expect(findDay(l, '2026-09-02')?.phaseIds).toEqual(['a'])
+  })
+
+  it('exposes milestone ids per day', () => {
+    const l = computeCalendar(mk([['a', '2026-09-01', '2026-09-10']], [['m1', '2026-09-03']]), 'en')
+    expect(findDay(l, '2026-09-03')?.milestoneIds).toEqual(['m1'])
+  })
+
+  it('extraMonths appends empty months', () => {
+    const sch = mk([['a', '2026-09-01', '2026-09-10']])
+    const l = computeCalendar(sch, 'en', { extraMonths: 1 })
+    expect(l.months.map((m) => [m.year, m.month0])).toEqual([
+      [2026, 8],
+      [2026, 9],
+    ])
+    const oct = l.months[1]?.weeks.flat().filter((d) => d !== null) ?? []
+    expect(oct).toHaveLength(31)
+    for (const d of oct) expect(d?.phaseIds).toEqual([])
+    expect(computeCalendar(sch, 'en').months).toHaveLength(1)
+  })
+})

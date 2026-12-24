@@ -6,7 +6,9 @@ export interface CalendarDay {
   date: ISODate
   day: number
   phaseColors: string[]
+  phaseIds: string[] // parallel to phaseColors
   milestones: string[]
+  milestoneIds: string[] // parallel to milestones
 }
 export interface CalendarMonth {
   year: number
@@ -27,7 +29,11 @@ export interface CalendarLayout {
 }
 
 /** `s` must already be renderable (valid dates, end >= start). */
-export function computeCalendar(s: Schedule, locale: Locale): CalendarLayout {
+export function computeCalendar(
+  s: Schedule,
+  locale: Locale,
+  opts: { extraMonths?: number } = {},
+): CalendarLayout {
   const weekdays = weekdayLabels(locale, s.weekStartsOn)
   const dates: ISODate[] = []
   for (const p of s.phases) {
@@ -43,26 +49,34 @@ export function computeCalendar(s: Schedule, locale: Locale): CalendarLayout {
   if (!first || !last) return { weekdays, months: [], legend: [] }
 
   const colorsByDay = new Map<ISODate, string[]>()
+  const phaseIdsByDay = new Map<ISODate, string[]>()
   for (const p of s.phases) {
     for (const d of eachDay(p.start, p.end)) {
       const list = colorsByDay.get(d) ?? []
       list.push(p.color)
       colorsByDay.set(d, list)
+      const ids = phaseIdsByDay.get(d) ?? []
+      ids.push(p.id)
+      phaseIdsByDay.set(d, ids)
     }
   }
   const milestonesByDay = new Map<ISODate, string[]>()
+  const milestoneIdsByDay = new Map<ISODate, string[]>()
   for (const m of [...s.milestones].sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
   )) {
     const list = milestonesByDay.get(m.date) ?? []
     list.push(m.name)
     milestonesByDay.set(m.date, list)
+    const ids = milestoneIdsByDay.get(m.date) ?? []
+    ids.push(m.id)
+    milestoneIdsByDay.set(m.date, ids)
   }
 
   const months: CalendarMonth[] = []
   let y = first.getFullYear()
   let mo = first.getMonth()
-  const endKey = last.getFullYear() * 12 + last.getMonth()
+  const endKey = last.getFullYear() * 12 + last.getMonth() + Math.max(0, opts.extraMonths ?? 0)
   while (y * 12 + mo <= endKey) {
     const lead = (new Date(y, mo, 1).getDay() - s.weekStartsOn + 7) % 7
     const count = new Date(y, mo + 1, 0).getDate()
@@ -73,7 +87,9 @@ export function computeCalendar(s: Schedule, locale: Locale): CalendarLayout {
         date,
         day,
         phaseColors: colorsByDay.get(date) ?? [],
+        phaseIds: phaseIdsByDay.get(date) ?? [],
         milestones: milestonesByDay.get(date) ?? [],
+        milestoneIds: milestoneIdsByDay.get(date) ?? [],
       })
     }
     while (slots.length % 7 !== 0) slots.push(null)

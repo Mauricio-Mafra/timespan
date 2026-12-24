@@ -80,3 +80,18 @@ describe('prepareSvgForExport', () => {
     expect(src.outerHTML).toBe(before)
   })
 })
+
+describe('prepareSvgForExport omit', () => {
+  it('strips data-export=omit elements for png and pdf', () => {
+    const wrap = document.createElement('div')
+    wrap.innerHTML =
+      '<svg xmlns="http://www.w3.org/2000/svg"><rect data-export="omit"/><g><rect data-export="omit"/></g><rect id="keep"/></svg>'
+    const src = wrap.querySelector('svg') as SVGSVGElement
+    for (const target of ['png', 'pdf'] as const) {
+      const out = prepareSvgForExport(src, { target })
+      expect(out.querySelector('[data-export="omit"]')).toBeNull()
+      expect(out.querySelector('#keep')).not.toBeNull()
+    }
+    expect(src.querySelectorAll('[data-export="omit"]')).toHaveLength(2)
+  })
+})

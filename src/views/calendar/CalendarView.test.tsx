@@ -101,4 +101,22 @@ describe('CalendarView', () => {
     const digitsTop = Number(text?.getAttribute('y')) - 13 * 0.72 - 1.25
     expect(Math.abs(digitsRight - cx) + Math.abs(digitsTop - cy)).toBeGreaterThanOrEqual(r + 0.75)
   })
+
+  it('stripes and diamonds carry ids', () => {
+    const sch = {
+      ...s,
+      phases: [
+        { id: 'a', name: 'A', start: '2026-09-01', end: '2026-09-10', color: '#3366CC', tasks: [] },
+        { id: 'b', name: 'B', start: '2026-09-05', end: '2026-09-15', color: '#CC3366', tasks: [] },
+      ],
+      milestones: [{ id: 'm1', name: 'M', date: '2026-09-03' }],
+    }
+    const { container } = render(<CalendarView locale="pt-BR" schedule={sch} />)
+    const stripes = container.querySelectorAll('[data-date="2026-09-07"] [data-fill]')
+    expect(stripes[0]?.getAttribute('data-phase-id')).toBe('a')
+    expect(stripes[1]?.getAttribute('data-phase-id')).toBe('b')
+    expect(
+      container.querySelector('[data-date="2026-09-03"] [data-milestone-id="m1"]'),
+    ).not.toBeNull()
+  })
 })

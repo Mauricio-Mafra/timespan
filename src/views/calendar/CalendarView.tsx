@@ -49,6 +49,7 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
                 // biome-ignore lint/suspicious/noArrayIndexKey: stripes are positional, in phase order
                 key={i}
                 data-fill={c}
+                data-phase-id={day.phaseIds[i]}
                 x={x}
                 y={y + i * bandH}
                 width={TILE_W}
@@ -85,13 +86,15 @@ function Tile({ day, x, y, uid }: { day: CalendarDay; x: number; y: number; uid:
         {day.day}
       </text>
       {day.milestones.length > 0 && (
-        <Diamond
-          cx={x + TILE_W - MILESTONE_R - 1}
-          cy={y + MILESTONE_R + 1}
-          r={MILESTONE_R}
-          fill="#FFFFFF"
-          stroke={NAVY}
-        />
+        <g data-milestone-id={day.milestoneIds[0]}>
+          <Diamond
+            cx={x + TILE_W - MILESTONE_R - 1}
+            cy={y + MILESTONE_R + 1}
+            r={MILESTONE_R}
+            fill="#FFFFFF"
+            stroke={NAVY}
+          />
+        </g>
       )}
     </g>
   )
