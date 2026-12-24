@@ -6,7 +6,8 @@ import { beginDrag, type DragState, isClick, type Proposal, propose } from './dr
 
 interface Active {
   state: DragState
-  outside: boolean
+  // Sticky: set once the pointer reaches a day other than the origin.
+  moved: boolean
 }
 
 function dayAt(x: number, y: number): ISODate | null {
@@ -14,14 +15,14 @@ function dayAt(x: number, y: number): ISODate | null {
   return (el?.closest('[data-date]')?.getAttribute('data-date') as ISODate | null) ?? null
 }
 
-function commit(s: Schedule, a: Active, p: Proposal) {
+function commit(s: Schedule, state: DragState, p: Proposal) {
   const store = appStore.getState()
   if (p.kind === 'milestone') {
-    const m = s.milestones.find((x) => x.id === a.state.milestoneId)
+    const m = s.milestones.find((x) => x.id === state.milestoneId)
     if (m && m.date !== p.date) store.updateMilestone(m.id, { date: p.date })
     return
   }
-  if (a.state.mode === 'create') {
+  if (state.mode === 'create') {
     const id = store.addPhase({ start: p.start, end: p.end })
     requestAnimationFrame(() =>
       document
@@ -30,7 +31,7 @@ function commit(s: Schedule, a: Active, p: Proposal) {
     )
     return
   }
-  const phase = s.phases.find((x) => x.id === a.state.phaseId)
+  const phase = s.phases.find((x) => x.id === state.phaseId)
   if (phase && (phase.start !== p.start || phase.end !== p.end)) {
     store.updatePhase(phase.id, { start: p.start, end: p.end })
   }
@@ -45,6 +46,7 @@ export interface CalendarDrag {
     onPointerMove: (e: PointerEvent<SVGSVGElement>) => void
     onPointerUp: (e: PointerEvent<SVGSVGElement>) => void
     onPointerCancel: () => void
+    onLostPointerCapture: () => void
   }
 }
 
@@ -102,15 +104,17 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
           milestoneId:
             target.closest('[data-milestone-id]')?.getAttribute('data-milestone-id') ?? undefined,
         }),
-        outside: false,
+        moved: false,
       })
     },
     onPointerMove(e) {
       const a = ref.current
       if (!a || !ok(e)) return
+      // The button was released outside our reach (e.g. alt-tab): treat as cancel.
+      if (e.buttons === 0) return set(null)
       const date = dayAt(e.clientX, e.clientY)
-      if (date) set({ state: { ...a.state, current: date }, outside: false })
-      else if (!a.outside) set({ ...a, outside: true })
+      if (date)
+        set({ state: { ...a.state, current: date }, moved: a.moved || date !== a.state.origin })
     },
     onPointerUp(e) {
       const a = ref.current
@@ -121,9 +125,12 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
       if (isClick(final)) return
       if (!date && final.mode === 'create') return
       const p = propose(scheduleRef.current, final)
-      if (p) commit(scheduleRef.current, { state: final, outside: !date }, p)
+      if (p) commit(scheduleRef.current, final, p)
     },
     onPointerCancel() {
+      set(null)
+    },
+    onLostPointerCapture() {
       set(null)
     },
   }
@@ -137,7 +144,7 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
       : [],
   )
   return {
-    dragging,
+    dragging: active?.moved ?? false,
     cursor: active ? CURSORS[active.state.mode] : undefined,
     highlight,
     handlers,

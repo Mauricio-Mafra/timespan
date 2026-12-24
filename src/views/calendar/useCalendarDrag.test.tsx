@@ -24,7 +24,7 @@ function Harness() {
   return <CalendarView schedule={s} locale={locale} interactive />
 }
 
-const mouse = { pointerType: 'mouse', button: 0, isPrimary: true }
+const mouse = { pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }
 let container: HTMLElement
 let svg: Element
 
@@ -34,7 +34,7 @@ function tile(date: string): Element {
   return el
 }
 function over(date: string | null) {
-  document.elementFromPoint = vi.fn(() => (date ? tile(date) : null))
+  vi.spyOn(document, 'elementFromPoint').mockImplementation(() => (date ? tile(date) : null))
 }
 function down(target: Element, init: object = mouse) {
   fireEvent.pointerDown(target, init)
@@ -52,6 +52,8 @@ const omit = () => container.querySelectorAll('[data-export="omit"]').length
 const months = () => container.querySelectorAll('[data-month-header]').length
 
 beforeEach(() => {
+  // jsdom does not implement elementFromPoint; give spyOn something to wrap.
+  document.elementFromPoint ??= () => null
   appStore.setState(freshData())
   appStore.getState().setLocale('en')
   const id = appStore.getState().activeId
@@ -153,6 +155,48 @@ describe('calendar drag', () => {
     up('2026-11-12')
     expect(omit()).toBe(0)
     expect(months()).toBe(before)
+  })
+
+  it('the extra month appears only once the drag leaves its origin day', () => {
+    const before = months()
+    down(tile('2026-11-10'))
+    expect(months()).toBe(before)
+    moveTo('2026-11-10')
+    expect(months()).toBe(before)
+    moveTo('2026-11-11')
+    expect(months()).toBe(before + 1)
+    moveTo('2026-11-10')
+    expect(months()).toBe(before + 1)
+  })
+
+  it('a move with no buttons pressed cancels (lost pointerup)', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    expect(omit()).toBe(3)
+    over('2026-11-13')
+    fireEvent.pointerMove(svg, { ...mouse, buttons: 0 })
+    expect(omit()).toBe(0)
+    up('2026-11-13')
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('losing pointer capture cancels', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'))
+    moveTo('2026-11-12')
+    fireEvent.lostPointerCapture(svg, mouse)
+    expect(omit()).toBe(0)
+    expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  it('a right-button press does nothing', () => {
+    const before = structuredClone(selectActive(appStore.getState()))
+    down(tile('2026-11-10'), { ...mouse, button: 2, buttons: 2 })
+    moveTo('2026-11-12')
+    up('2026-11-12')
+    expect(omit()).toBe(0)
+    expect(selectActive(appStore.getState())).toEqual(before)
   })
 
   it('touch pointers are ignored', () => {
