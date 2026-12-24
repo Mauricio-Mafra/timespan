@@ -104,6 +104,7 @@ export interface GanttDrag {
     onPointerDown: (e: PointerEvent<SVGSVGElement>) => void
     onPointerMove: (e: PointerEvent<SVGSVGElement>) => void
     onPointerUp: (e: PointerEvent<SVGSVGElement>) => void
+    onPointerLeave: () => void
     onPointerCancel: () => void
     onLostPointerCapture: () => void
   }
@@ -151,9 +152,17 @@ export function useGanttDrag(
     const x = chartX(e, originX)
     if (!l || x === null) return null
     if (a?.anchorDay !== undefined && a.anchorX !== undefined) {
-      const i = Math.floor((x - a.anchorX) / l.dayWidth)
-      const n = daysBetween(l.rangeStart, a.anchorDay) + i
-      return addDaysISO(l.rangeStart, Math.min(Math.max(n, 0), l.totalDays - 1))
+      // Two linear pieces keep the pointer inside the chart: the days up to the anchor
+      // spread over [labelWidth, anchorX], those after it over [anchorX, chart right edge].
+      const at = daysBetween(l.rangeStart, a.anchorDay)
+      const lastIdx = l.totalDays - 1
+      const right = labelWidth + l.dayWidth * l.totalDays
+      let n = at
+      if (x < a.anchorX && a.anchorX > labelWidth)
+        n = Math.round((at * (x - labelWidth)) / (a.anchorX - labelWidth))
+      else if (x > a.anchorX && right > a.anchorX)
+        n = at + Math.round(((lastIdx - at) * (x - a.anchorX)) / (right - a.anchorX))
+      return addDaysISO(l.rangeStart, Math.min(Math.max(n, 0), lastIdx))
     }
     return dayAtX(x, labelWidth, l.dayWidth, l.rangeStart, l.totalDays)
   }
@@ -206,12 +215,16 @@ export function useGanttDrag(
     onPointerUp(e) {
       const a = ref.current
       if (!a || !ok(e)) return
+      setHover(undefined)
       set(null)
       // commit the day the ghost and label showed, not one recomputed on a rescaled axis
       const final = a.state
       if (isGanttClick(final)) return
       const p = proposeGantt(scheduleRef.current, final)
       if (p) commit(scheduleRef.current, final, p)
+    },
+    onPointerLeave() {
+      if (!ref.current) setHover(undefined)
     },
     onPointerCancel() {
       set(null)

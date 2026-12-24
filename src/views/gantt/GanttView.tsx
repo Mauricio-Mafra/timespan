@@ -233,6 +233,18 @@ export default function GanttView({
                 strokeWidth={1.5}
                 strokeDasharray="4 4"
               />
+              {interactive && (
+                <line
+                  data-hit=""
+                  data-export="omit"
+                  x1={m.x}
+                  x2={m.x}
+                  y1={AXIS_H}
+                  y2={bottom}
+                  stroke="transparent"
+                  strokeWidth={8}
+                />
+              )}
               {p && (
                 <text
                   data-milestone-label=""

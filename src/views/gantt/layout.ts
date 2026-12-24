@@ -48,7 +48,17 @@ export function computeGantt(
   locale: Locale,
   opts: Partial<GanttOptions> = {},
 ): GanttLayout {
-  const { width, labelWidth, rowHeight, axisHeight, extraMonths } = { ...DEFAULTS, ...opts }
+  const {
+    width,
+    labelWidth,
+    rowHeight,
+    axisHeight,
+    extraMonths: extra,
+  } = {
+    ...DEFAULTS,
+    ...opts,
+  }
+  const extraMonths = extra ?? 0
   const dates: ISODate[] = []
   for (const p of s.phases) {
     dates.push(p.start, p.end)

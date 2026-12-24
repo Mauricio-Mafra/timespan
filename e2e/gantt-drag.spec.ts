@@ -116,11 +116,11 @@ test('exporting after a drag works and the live SVG has no omit elements', async
   const dw = await dayPx(page)
   const b = await box(bar(page, 'Launch'))
   await dragBy(page, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 2 * dw)
-  await expect(page.locator(`${SVG} [data-export="omit"]`)).toHaveCount(0)
+  await expect(page.locator(`${SVG} [data-export="omit"]:not([data-hit])`)).toHaveCount(0)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export as PNG' }).click(),
   ])
   expect(download.suggestedFilename()).toMatch(/\.png$/)
-  await expect(page.locator(`${SVG} [data-export="omit"]`)).toHaveCount(0)
+  await expect(page.locator(`${SVG} [data-export="omit"]:not([data-hit])`)).toHaveCount(0)
 })

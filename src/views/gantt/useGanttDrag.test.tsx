@@ -69,7 +69,7 @@ function up(clientX: number, init: object = mouse) {
 }
 const active = () => selectActive(appStore.getState())
 const phases = () => active().phases
-const omit = () => container.querySelectorAll('[data-export="omit"]').length
+const omit = () => container.querySelectorAll('[data-export="omit"]:not([data-hit])').length
 const ghostLabel = () => container.querySelector('[data-ghost-label]')?.textContent
 const months = () => container.querySelectorAll('[data-month-label]').length
 
@@ -236,10 +236,11 @@ describe('gantt drag', () => {
     expect(months()).toBe(before)
     moveTo(dayX('2026-11-30'))
     expect(months()).toBe(before + 1)
-    // the axis now spans 61 days: five new-scale days left of the last day is Nov 25
+    // left of the anchor the 30 days spread over [label column, anchor]: 4.5 new-scale
+    // days left maps to day index 27 (Nov 28), so Phase B moves by +8
     moveTo(dayX('2026-11-30') - 4.5 * DAY_W_EXTRA)
     expect(months()).toBe(before + 1)
-    expect(ghostLabel()).toBe(formatRange('2026-11-20', '2026-12-05', 'en'))
+    expect(ghostLabel()).toBe(formatRange('2026-11-23', '2026-12-08', 'en'))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(months()).toBe(before)
   })
@@ -248,11 +249,50 @@ describe('gantt drag', () => {
     down(bar('b'), dayX('2026-11-20'))
     moveTo(dayX('2026-11-30'))
     const shown = ghostLabel()
-    moveTo(dayX('2026-11-30') + 1)
-    moveTo(dayX('2026-11-30') + 1)
+    moveTo(dayX('2026-11-30') - 1)
+    moveTo(dayX('2026-11-30') - 1)
     expect(ghostLabel()).toBe(shown)
-    up(dayX('2026-11-30') + 1)
+    up(dayX('2026-11-30') - 1)
     expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-25', '2026-12-10'])
+  })
+
+  it('the whole extra month is reachable without leaving the chart', () => {
+    down(bar('b'), dayX('2026-11-20'))
+    moveTo(dayX('2026-11-30'))
+    moveTo(W - MARGIN)
+    up(W - MARGIN)
+    // the new last day is Dec 31: +41 days from the pressed day
+    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-12-26', '2027-01-10'])
+  })
+
+  it('one release causes exactly one store update', () => {
+    let updates = 0
+    const off = appStore.subscribe(() => updates++)
+    down(bar('a'), dayX('2026-11-06'))
+    moveTo(dayX('2026-11-08'))
+    moveTo(dayX('2026-11-09'))
+    expect(updates).toBe(0)
+    up(dayX('2026-11-09'))
+    off()
+    expect(updates).toBe(1)
+  })
+
+  it('the milestone has a wide invisible hit line that omits from export', () => {
+    const hit = container.querySelector('[data-milestone-id="m"] line[data-hit]') as Element
+    expect(hit.getAttribute('stroke-width')).toBe('8')
+    expect(hit.getAttribute('data-export')).toBe('omit')
+    down(hit, dayX('2026-11-20'))
+    moveTo(dayX('2026-11-21'))
+    up(dayX('2026-11-21'))
+    expect(active().milestones[0]?.date).toBe('2026-11-21')
+  })
+
+  it('the hover cursor clears on pointer leave', () => {
+    moveTo(edgeX('a', 'end'))
+    fireEvent.pointerMove(bar('a'), { ...mouse, buttons: 0, clientX: dayX('2026-11-06') })
+    expect((svg as SVGElement).style.cursor).toBe('grab')
+    fireEvent.pointerLeave(svg, { ...mouse, buttons: 0 })
+    expect((svg as SVGElement).style.cursor).toBe('')
   })
 
   it('releasing at the same x as the last move saves the shown day', () => {

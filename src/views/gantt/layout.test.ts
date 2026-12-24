@@ -113,6 +113,12 @@ describe('computeGantt ids and range', () => {
     expect(l.milestones[0]?.id).toBe('m')
   })
 
+  it('an explicit undefined extraMonths behaves like 0', () => {
+    const l = computeGantt(sch, 'en', { extraMonths: undefined })
+    expect(l.totalDays).toBe(computeGantt(sch, 'en').totalDays)
+    expect(Number.isNaN(l.dayWidth)).toBe(false)
+  })
+
   it('extraMonths extends the range', () => {
     const l = computeGantt(sch, 'en', { extraMonths: 1 })
     expect(l.totalDays).toBe(61)
