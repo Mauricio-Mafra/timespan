@@ -6,6 +6,11 @@ describe('exportFilename', () => {
       'cronograma-projeto-acao-calendar.pdf',
     )
   })
+  it('names JSON downloads', () => {
+    expect(exportFilename('Sample project', 'schedule', 'json')).toBe(
+      'sample-project-schedule.json',
+    )
+  })
   it('falls back to timespan for blank titles', () => {
     expect(exportFilename('  ', 'gantt', 'png')).toBe('timespan-gantt.png')
     expect(exportFilename('', 'calendar', 'png')).toBe('timespan-calendar.png')

@@ -60,4 +60,11 @@ export const es: Record<MessageKey, string> = {
   'export.pngLabel': 'Exportar como PNG',
   'export.pdfLabel': 'Exportar como PDF',
   'export.error': 'Error al exportar. Inténtalo de nuevo.',
+  'json.download': 'Descargar JSON',
+  'json.open': 'Abrir JSON',
+  'json.error.invalid-json': 'Este archivo no es un JSON válido.',
+  'json.error.not-a-schedule': 'Este archivo no es un cronograma de timespan.',
+  'json.error.unsupported-version':
+    'Este archivo fue creado por una versión más reciente de timespan y no se puede abrir.',
+  'json.error.too-large': 'El archivo es demasiado grande (máx. 5 MB).',
 }

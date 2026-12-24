@@ -58,6 +58,13 @@ export const en = {
   'export.pngLabel': 'Export as PNG',
   'export.pdfLabel': 'Export as PDF',
   'export.error': 'Export failed. Try again.',
+  'json.download': 'Download JSON',
+  'json.open': 'Open JSON',
+  'json.error.invalid-json': "This file isn't valid JSON.",
+  'json.error.not-a-schedule': "This file isn't a timespan schedule.",
+  'json.error.unsupported-version':
+    "This file was made by a newer version of timespan and can't be opened.",
+  'json.error.too-large': 'File is too large (max 5 MB).',
 } as const
 
 export type MessageKey = keyof typeof en

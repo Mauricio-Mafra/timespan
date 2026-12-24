@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { t } from '../i18n/i18n'
 import { selectActive, useStore } from '../store/store'
+import JsonIO from './JsonIO'
 
 export default function ScheduleList() {
   const headingId = useId()
@@ -55,6 +56,7 @@ export default function ScheduleList() {
           {t(locale, 'schedules.delete')}
         </button>
       </div>
+      <JsonIO />
     </section>
   )
 }
