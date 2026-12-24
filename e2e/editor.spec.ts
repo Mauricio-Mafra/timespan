@@ -31,3 +31,13 @@ test('title edits persist across a reload', async ({ page }) => {
   await page.reload()
   await expect(page.getByLabel('Title')).toHaveValue('Launch plan')
 })
+
+test('date inputs are wide enough to show a full date at 1280px', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('./')
+  const start = page.getByLabel(/^Start of/).first()
+  const box = await start.boundingBox()
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(120)
+  const overflow = await start.evaluate((el) => el.scrollWidth > el.clientWidth)
+  expect(overflow).toBe(false)
+})

@@ -58,6 +58,28 @@ export default function PhaseTable() {
                   onChange={(e) => updatePhase(p.id, { end: e.target.value })}
                   {...describedBy(p.id, mine, 'end')}
                 />
+              </div>
+              <div className="row-foot">
+                <fieldset className="swatches" aria-label={t(locale, 'col.color')}>
+                  {PALETTE.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className="swatch"
+                      style={{ background: c }}
+                      aria-pressed={p.color.toLowerCase() === c.toLowerCase()}
+                      aria-label={t(locale, 'field.color', { color: c, name: p.name })}
+                      onClick={() => updatePhase(p.id, { color: c })}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    className="swatch-custom"
+                    aria-label={t(locale, 'field.customColor', { name: p.name })}
+                    value={p.color}
+                    onChange={(e) => updatePhase(p.id, { color: e.target.value })}
+                  />
+                </fieldset>
                 <div className="row-actions">
                   <button
                     type="button"
@@ -98,26 +120,6 @@ export default function PhaseTable() {
                   </button>
                 </div>
               </div>
-              <fieldset className="swatches" aria-label={t(locale, 'col.color')}>
-                {PALETTE.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className="swatch"
-                    style={{ background: c }}
-                    aria-pressed={p.color.toLowerCase() === c.toLowerCase()}
-                    aria-label={t(locale, 'field.color', { color: c, name: p.name })}
-                    onClick={() => updatePhase(p.id, { color: c })}
-                  />
-                ))}
-                <input
-                  type="color"
-                  className="swatch-custom"
-                  aria-label={t(locale, 'field.customColor', { name: p.name })}
-                  value={p.color}
-                  onChange={(e) => updatePhase(p.id, { color: e.target.value })}
-                />
-              </fieldset>
               <IssueMessages rowId={p.id} issues={mine} locale={locale} />
               {open && (
                 <TaskTable phase={p} locale={locale} issues={issues} onAdd={() => addTask(p.id)} />

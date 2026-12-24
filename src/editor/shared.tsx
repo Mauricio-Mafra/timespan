@@ -69,7 +69,7 @@ export function RowHeader({ locale, variant }: { locale: Locale; variant: RowVar
           <span>{t(locale, 'col.end')}</span>
         </>
       )}
-      <span />
+      {variant === 'milestone' && <span />}
     </div>
   )
 }

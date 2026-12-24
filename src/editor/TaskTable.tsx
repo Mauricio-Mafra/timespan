@@ -47,6 +47,8 @@ export default function TaskTable({ phase, locale, issues, onAdd }: Props) {
                   onChange={(e) => updateTask(phase.id, task.id, { end: e.target.value })}
                   {...describedBy(task.id, mine, 'end')}
                 />
+              </div>
+              <div className="row-foot">
                 <div className="row-actions">
                   <button
                     type="button"
