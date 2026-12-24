@@ -1,5 +1,6 @@
 import { useStore as useZustand } from 'zustand'
 import { createStore } from 'zustand/vanilla'
+import { t } from '../i18n/i18n'
 import { addDaysISO, parseDay, todayISO } from '../model/dates'
 import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
@@ -149,7 +150,7 @@ export function createAppStore(initial: AppData) {
         const n = s.phases.length + 1
         const phase: Phase = {
           id,
-          name: `Phase ${n}`,
+          name: t(s.locale, 'phase.defaultName', { n }),
           start,
           end: addDaysISO(start, 13),
           color: PALETTE[s.phases.length % PALETTE.length] as string,
@@ -182,7 +183,7 @@ export function createAppStore(initial: AppData) {
         const start = parseDay(phase.start) ? phase.start : todayISO()
         const task: Task = {
           id,
-          name: `Task ${phase.tasks.length + 1}`,
+          name: t(active().locale, 'task.defaultName', { n: phase.tasks.length + 1 }),
           start,
           end: addDaysISO(start, 4),
         }
@@ -214,7 +215,10 @@ export function createAppStore(initial: AppData) {
         const s = active()
         const last = s.phases[s.phases.length - 1]
         const date = shiftOrToday(last?.end, 0)
-        edit((x) => ({ ...x, milestones: [...x.milestones, { id, name: '', date }] }))
+        edit((x) => ({
+          ...x,
+          milestones: [...x.milestones, { id, name: t(s.locale, 'milestone.defaultName'), date }],
+        }))
         return id
       },
       updateMilestone(id, patch) {
