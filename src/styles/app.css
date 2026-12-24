@@ -4,6 +4,11 @@
   box-sizing: border-box;
 }
 
+html {
+  /* keep focused or scrolled-to elements clear of the fixed header */
+  scroll-padding-top: calc(var(--header-h) + var(--space-2));
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -14,6 +19,10 @@ body {
 }
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--header-h);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -277,8 +286,8 @@ select {
 @media (min-width: 901px) {
   .pane-preview {
     position: sticky;
-    top: var(--space-4);
-    max-height: calc(100vh - 2 * var(--space-4));
+    top: calc(var(--header-h) + var(--space-4));
+    max-height: calc(100vh - var(--header-h) - 2 * var(--space-4));
     overflow: auto;
     scrollbar-gutter: stable;
   }
