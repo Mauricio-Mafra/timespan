@@ -1,4 +1,4 @@
-import { formatDayMonth, formatRange, monthLabel, weekdayLabels } from '../../i18n/i18n'
+import { formatDay, formatRange, monthLabel, weekdayLabels } from '../../i18n/i18n'
 import { eachDay, parseDay, toISODay } from '../../model/dates'
 import type { ISODate, Schedule } from '../../model/types'
 
@@ -98,11 +98,10 @@ export function computeCalendar(s: Schedule): CalendarLayout {
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
   )) {
     const d = parseDay(m.date)
-    const base = formatDayMonth(m.date, s.locale)
     legend.push({
       kind: 'milestone',
       label: m.name,
-      range: d && d.getFullYear() !== firstYear ? `${base} ${d.getFullYear()}` : base,
+      range: formatDay(m.date, s.locale, d !== null && d.getFullYear() !== firstYear),
     })
   }
   return { weekdays, months, legend }

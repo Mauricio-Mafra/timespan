@@ -71,7 +71,7 @@ export function weekdayLabels(locale: Locale, weekStartsOn: 0 | 1): string[] {
   return out
 }
 
-function fmt(d: ISODate, locale: Locale, withYear: boolean): string {
+export function formatDay(d: ISODate, locale: Locale, withYear: boolean): string {
   const date = parseDay(d)
   if (!date) return ''
   const p = PATTERNS[locale]
@@ -79,7 +79,7 @@ function fmt(d: ISODate, locale: Locale, withYear: boolean): string {
 }
 
 export function formatDayMonth(d: ISODate, locale: Locale): string {
-  return fmt(d, locale, false)
+  return formatDay(d, locale, false)
 }
 
 export function formatRange(a: ISODate, b: ISODate, locale: Locale): string {
@@ -87,5 +87,5 @@ export function formatRange(a: ISODate, b: ISODate, locale: Locale): string {
   const db = parseDay(b)
   if (!da || !db) return ''
   const withYear = da.getFullYear() !== db.getFullYear()
-  return `${fmt(a, locale, withYear)} – ${fmt(b, locale, withYear)}`
+  return `${formatDay(a, locale, withYear)} – ${formatDay(b, locale, withYear)}`
 }

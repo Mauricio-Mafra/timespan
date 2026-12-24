@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDayMonth, formatRange, monthLabel, shortMonthYear, t, weekdayLabels } from './i18n'
+import {
+  formatDay,
+  formatDayMonth,
+  formatRange,
+  monthLabel,
+  shortMonthYear,
+  t,
+  weekdayLabels,
+} from './i18n'
 
 describe('t', () => {
   it('interpolates {n}', () => {
@@ -66,5 +74,17 @@ describe('shortMonthYear', () => {
     expect(shortMonthYear(2026, 9, 'en')).toBe('Oct 2026')
     expect(shortMonthYear(2026, 9, 'es')).toBe('Oct 2026')
     expect(shortMonthYear(2026, 9, 'fr')).toBe('Oct 2026')
+  })
+})
+
+describe('formatDay', () => {
+  it('formats with and without year, per locale', () => {
+    expect(formatDay('2027-01-01', 'pt-BR', true)).toBe('1 de janeiro de 2027')
+    expect(formatDay('2027-01-01', 'en', true)).toBe('January 1, 2027')
+    expect(formatDay('2027-01-01', 'pt-BR', false)).toBe('1 de janeiro')
+  })
+  it('returns empty string for invalid dates', () => {
+    expect(formatDay('', 'en', true)).toBe('')
+    expect(formatDay('2026-02-30', 'pt-BR', false)).toBe('')
   })
 })

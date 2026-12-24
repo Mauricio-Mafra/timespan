@@ -84,10 +84,13 @@ describe('computeCalendar', () => {
     expect(l.legend[4]?.range).toBe('14 de novembro')
   })
 
-  it('milestone legend range gets a year when it differs from the first month', () => {
-    const ly = computeCalendar(stressSchedules.yearBoundary)
-    const m = ly.legend.find((e) => e.kind === 'milestone')
-    expect(m?.range).toMatch(/2027/)
+  it('milestone legend range uses the locale year pattern when the year differs', () => {
+    const find = (loc: 'pt-BR' | 'en') =>
+      computeCalendar({ ...stressSchedules.yearBoundary, locale: loc }).legend.find(
+        (e) => e.kind === 'milestone',
+      )
+    expect(find('pt-BR')?.range).toBe('1 de janeiro de 2027')
+    expect(find('en')?.range).toBe('January 1, 2027')
   })
 
   it('empty schedule', () => {
