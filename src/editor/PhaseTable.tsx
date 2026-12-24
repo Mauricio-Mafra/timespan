@@ -83,14 +83,17 @@ export default function PhaseTable() {
                 <div className="row-actions">
                   <button
                     type="button"
-                    className="btn btn-icon"
+                    className="btn btn-tasks"
                     aria-expanded={open}
-                    aria-label={t(locale, open ? 'phase.collapse' : 'phase.expand', {
+                    aria-label={t(locale, 'phase.tasksToggle', {
                       name: p.name,
+                      n: p.tasks.length,
                     })}
                     onClick={() => toggle(p.id)}
                   >
-                    {open ? '▾' : '▸'}
+                    <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+                    {t(locale, 'phase.tasks')}
+                    <span className="count">{p.tasks.length}</span>
                   </button>
                   <button
                     type="button"

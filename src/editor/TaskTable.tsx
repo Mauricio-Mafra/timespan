@@ -83,9 +83,12 @@ export default function TaskTable({ phase, locale, issues, onAdd }: Props) {
           )
         })}
       </ul>
-      <button type="button" className="btn" onClick={onAdd}>
-        {t(locale, 'tasks.add')}
-      </button>
+      <div className="task-foot">
+        <button type="button" className="btn" onClick={onAdd}>
+          {t(locale, 'tasks.add')}
+        </button>
+        <span className="hint">{t(locale, 'tasks.hint')}</span>
+      </div>
     </fieldset>
   )
 }

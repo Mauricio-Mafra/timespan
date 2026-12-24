@@ -60,13 +60,27 @@ test('expanding a phase and adding a task shows a task row', async () => {
   const id = addNamedPhase('Gamma', '2026-09-10', '2026-09-20')
   render(<App />)
   expect(screen.queryByRole('button', { name: 'Add task' })).not.toBeInTheDocument()
-  await userEvent.click(
-    within(rowOf('Gamma')).getByRole('button', { name: 'Expand tasks of Gamma' }),
-  )
+  await userEvent.click(within(rowOf('Gamma')).getByRole('button', { name: /^Tasks of Gamma/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Add task' }))
   const tasks = active().phases.find((p) => p.id === id)?.tasks ?? []
   expect(tasks).toHaveLength(1)
   expect(screen.getByDisplayValue(tasks[0]?.name ?? '')).toBeInTheDocument()
+})
+
+test('the tasks toggle is labeled, shows the count and hints at the Gantt', async () => {
+  addNamedPhase('Kappa', '2026-09-10', '2026-09-20')
+  render(<App />)
+  const toggle = within(rowOf('Kappa')).getByRole('button', { name: 'Tasks of Kappa (0)' })
+  expect(toggle).toHaveTextContent('Tasks')
+  expect(toggle).toHaveTextContent('0')
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('Tasks appear in the Gantt view.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Add task' }))
+  expect(
+    within(rowOf('Kappa')).getByRole('button', { name: 'Tasks of Kappa (1)' }),
+  ).toHaveTextContent('1')
 })
 
 test('move up and down reorder phases', async () => {
@@ -87,9 +101,7 @@ test('a task outside its phase shows a warning, not an alert', async () => {
     .getState()
     .updateTask(id, taskId, { name: 'Late task', start: '2026-09-18', end: '2026-09-30' })
   render(<App />)
-  await userEvent.click(
-    within(rowOf('Delta')).getByRole('button', { name: 'Expand tasks of Delta' }),
-  )
+  await userEvent.click(within(rowOf('Delta')).getByRole('button', { name: /^Tasks of Delta/ }))
   const row = rowOf('Late task')
   expect(within(row).queryByRole('alert')).not.toBeInTheDocument()
   expect(within(row).getByRole('status')).toHaveTextContent(
@@ -146,9 +158,7 @@ test('table labels follow the schedule locale', () => {
 async function setupPhaseWithTasks() {
   const id = addNamedPhase('Omega', '2026-09-10', '2026-09-30')
   render(<App />)
-  await userEvent.click(
-    within(rowOf('Omega')).getByRole('button', { name: 'Expand tasks of Omega' }),
-  )
+  await userEvent.click(within(rowOf('Omega')).getByRole('button', { name: /^Tasks of Omega/ }))
   const phaseTasks = () => active().phases.find((p) => p.id === id)?.tasks ?? []
   await userEvent.click(screen.getByRole('button', { name: 'Add task' }))
   await userEvent.click(screen.getByRole('button', { name: 'Add task' }))
