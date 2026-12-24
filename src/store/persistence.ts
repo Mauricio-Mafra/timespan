@@ -1,0 +1,95 @@
+import type { Schedule } from '../model/types'
+import { isSchedule } from '../model/validate'
+
+export interface AppData {
+  version: 1
+  schedules: Record<string, Schedule>
+  order: string[]
+  activeId: string
+}
+
+export const STORAGE_KEY = 'timespan:v1'
+
+function isAppData(v: unknown): v is AppData {
+  if (typeof v !== 'object' || v === null) return false
+  const d = v as Record<string, unknown>
+  if (d.version !== 1 || typeof d.activeId !== 'string') return false
+  if (typeof d.schedules !== 'object' || d.schedules === null || Array.isArray(d.schedules))
+    return false
+  if (!Array.isArray(d.order) || !d.order.every((id) => typeof id === 'string')) return false
+  const schedules = d.schedules as Record<string, unknown>
+  const ids = Object.keys(schedules)
+  return (
+    ids.length > 0 &&
+    ids.every((id) => {
+      const s = schedules[id]
+      return isSchedule(s) && s.id === id
+    }) &&
+    d.order.length === ids.length &&
+    d.order.every((id) => ids.includes(id)) &&
+    ids.includes(d.activeId)
+  )
+}
+
+export function loadData(storage: Storage): AppData | null {
+  try {
+    const raw = storage.getItem(STORAGE_KEY)
+    if (raw === null) return null
+    const v: unknown = JSON.parse(raw)
+    if (!isAppData(v)) return null
+    return {
+      version: 1,
+      schedules: v.schedules,
+      order: v.order,
+      activeId: v.activeId,
+    }
+  } catch {
+    return null
+  }
+}
+
+interface Saveable {
+  getState(): AppData
+  subscribe(listener: (state: AppData, prev: AppData) => void): () => void
+}
+
+export function safeStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null
+  } catch {
+    return null
+  }
+}
+
+export interface Autosave {
+  flush(): void
+  dispose(): void
+}
+
+export function startAutosave(store: Saveable, storage: Storage, delayMs = 500): Autosave {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let pending = false
+  const flush = () => {
+    clearTimeout(timer)
+    if (!pending) return
+    pending = false
+    const { version, schedules, order, activeId } = store.getState()
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify({ version, schedules, order, activeId }))
+    } catch {
+      // Quota exceeded or storage disabled: keep working in memory.
+    }
+  }
+  const unsubscribe = store.subscribe(() => {
+    pending = true
+    clearTimeout(timer)
+    timer = setTimeout(flush, delayMs)
+  })
+  return {
+    flush,
+    dispose() {
+      unsubscribe()
+      flush()
+    },
+  }
+}

@@ -1,0 +1,145 @@
+import { parseDay } from './dates'
+import type { Milestone, Phase, Schedule, Task } from './types'
+
+export type IssueCode = 'missing-name' | 'missing-date' | 'end-before-start' | 'task-outside-phase'
+
+export interface Issue {
+  itemId: string
+  field?: 'name' | 'start' | 'end' | 'date'
+  code: IssueCode
+  severity: 'error' | 'warning'
+}
+
+function checkRange(item: { id: string; start: string; end: string }, out: Issue[]): boolean {
+  const s = parseDay(item.start)
+  const e = parseDay(item.end)
+  if (!s) out.push({ itemId: item.id, field: 'start', code: 'missing-date', severity: 'error' })
+  if (!e) out.push({ itemId: item.id, field: 'end', code: 'missing-date', severity: 'error' })
+  if (s && e && e.getTime() < s.getTime()) {
+    out.push({ itemId: item.id, field: 'end', code: 'end-before-start', severity: 'error' })
+    return false
+  }
+  return Boolean(s && e)
+}
+
+function checkName(item: { id: string; name: string }, out: Issue[]) {
+  if (item.name.trim() === '')
+    out.push({ itemId: item.id, field: 'name', code: 'missing-name', severity: 'error' })
+}
+
+export function validateSchedule(s: Schedule): Issue[] {
+  const out: Issue[] = []
+  for (const p of s.phases) {
+    checkName(p, out)
+    const phaseOk = checkRange(p, out)
+    for (const t of p.tasks) {
+      checkName(t, out)
+      const taskOk = checkRange(t, out)
+      if (phaseOk && taskOk && (t.start < p.start || t.end > p.end)) {
+        out.push({ itemId: t.id, code: 'task-outside-phase', severity: 'warning' })
+      }
+    }
+  }
+  for (const m of s.milestones) {
+    checkName(m, out)
+    if (!parseDay(m.date))
+      out.push({ itemId: m.id, field: 'date', code: 'missing-date', severity: 'error' })
+  }
+  return out
+}
+
+function rangeRenderable(item: { start: string; end: string }): boolean {
+  const s = parseDay(item.start)
+  const e = parseDay(item.end)
+  return Boolean(s && e && e.getTime() >= s.getTime())
+}
+
+// Checked per collection (not by id) so duplicate ids across phases, tasks and
+// milestones cannot make a valid item disappear.
+export function renderableSchedule(s: Schedule): Schedule {
+  return {
+    ...s,
+    phases: s.phases
+      .filter(rangeRenderable)
+      .map((p) => ({ ...p, tasks: p.tasks.filter(rangeRenderable) })),
+    milestones: s.milestones.filter((m) => parseDay(m.date) !== null),
+  }
+}
+
+export type ParseResult =
+  | { ok: true; schedule: Schedule }
+  | { ok: false; error: 'invalid-json' | 'not-a-schedule' | 'unsupported-version' }
+
+const LOCALES: readonly string[] = ['pt-BR', 'en', 'es', 'fr']
+
+type Rec = Record<string, unknown>
+const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v)
+const isStr = (v: unknown): v is string => typeof v === 'string'
+
+function isTask(v: unknown): v is Task {
+  return isRec(v) && isStr(v.id) && isStr(v.name) && isStr(v.start) && isStr(v.end)
+}
+function isPhase(v: unknown): v is Phase {
+  return (
+    isRec(v) &&
+    isStr(v.id) &&
+    isStr(v.name) &&
+    isStr(v.start) &&
+    isStr(v.end) &&
+    isStr(v.color) &&
+    Array.isArray(v.tasks) &&
+    v.tasks.every(isTask)
+  )
+}
+function isMilestone(v: unknown): v is Milestone {
+  return isRec(v) && isStr(v.id) && isStr(v.name) && isStr(v.date)
+}
+
+// Structural guard shared by JSON import and localStorage loading.
+export function isSchedule(v: unknown): v is Schedule {
+  return (
+    isRec(v) &&
+    v.version === 1 &&
+    isStr(v.id) &&
+    isStr(v.title) &&
+    isStr(v.locale) &&
+    LOCALES.includes(v.locale) &&
+    (v.weekStartsOn === 0 || v.weekStartsOn === 1) &&
+    isStr(v.updatedAt) &&
+    Array.isArray(v.phases) &&
+    v.phases.every(isPhase) &&
+    Array.isArray(v.milestones) &&
+    v.milestones.every(isMilestone)
+  )
+}
+
+function pickSchedule(v: Schedule): Schedule {
+  return {
+    version: 1,
+    id: v.id,
+    title: v.title,
+    locale: v.locale,
+    weekStartsOn: v.weekStartsOn,
+    phases: v.phases,
+    milestones: v.milestones,
+    updatedAt: v.updatedAt,
+  }
+}
+
+export function parseScheduleJson(text: string): ParseResult {
+  let v: unknown
+  try {
+    v = JSON.parse(text)
+  } catch {
+    return { ok: false, error: 'invalid-json' }
+  }
+  if (!isRec(v)) return { ok: false, error: 'not-a-schedule' }
+  if (v.version !== 1) {
+    return {
+      ok: false,
+      error: typeof v.version === 'number' ? 'unsupported-version' : 'not-a-schedule',
+    }
+  }
+  if (!isSchedule(v)) return { ok: false, error: 'not-a-schedule' }
+  return { ok: true, schedule: pickSchedule(v) }
+}

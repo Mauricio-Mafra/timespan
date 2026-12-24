@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest'
+import { todayISO } from '../model/dates'
+import { sampleSchedule } from '../model/samples'
+import type { AppData } from './persistence'
+import { createAppStore, selectActive } from './store'
+
+function fresh() {
+  const s = sampleSchedule('en')
+  s.id = 'a'
+  s.phases = []
+  s.milestones = []
+  const d: AppData = { version: 1, schedules: { a: s }, order: ['a'], activeId: 'a' }
+  return createAppStore(d)
+}
+
+describe('phases', () => {
+  it('addPhase twice: second starts the day after the first ends', () => {
+    const store = fresh()
+    const id1 = store.getState().addPhase()
+    const id2 = store.getState().addPhase()
+    const [p1, p2] = selectActive(store.getState()).phases
+    expect(p1?.id).toBe(id1)
+    expect(p2?.id).toBe(id2)
+    expect(p1?.end).toBe(p1 ? addDay(p1.start, 13) : '')
+    expect(p2?.start).toBe(p1 ? addDay(p1.end, 1) : '')
+    expect(p1?.name).toBe('Phase 1')
+    expect(p2?.name).toBe('Phase 2')
+    expect(p1?.start).toBe(todayISO())
+  })
+  it('does not throw when the last phase has an invalid end', () => {
+    const store = fresh()
+    const id = store.getState().addPhase()
+    store.getState().updatePhase(id, { end: '' })
+    expect(() => store.getState().addPhase()).not.toThrow()
+    expect(selectActive(store.getState()).phases[1]?.start).toBe(todayISO())
+  })
+  it('movePhase reorders and ignores out-of-range moves', () => {
+    const store = fresh()
+    const a = store.getState().addPhase()
+    const b = store.getState().addPhase()
+    store.getState().movePhase(a, 1)
+    expect(selectActive(store.getState()).phases.map((p) => p.id)).toEqual([b, a])
+    store.getState().movePhase(a, 1)
+    expect(selectActive(store.getState()).phases.map((p) => p.id)).toEqual([b, a])
+  })
+  it('removePhase and updatePhase bump updatedAt', () => {
+    const store = fresh()
+    const before = selectActive(store.getState()).updatedAt
+    const id = store.getState().addPhase()
+    expect(selectActive(store.getState()).updatedAt).not.toBe(before)
+    store.getState().updatePhase(id, { name: 'X' })
+    expect(selectActive(store.getState()).phases[0]?.name).toBe('X')
+    store.getState().removePhase(id)
+    expect(selectActive(store.getState()).phases).toEqual([])
+  })
+})
+
+describe('tasks', () => {
+  it('addTask defaults to the phase start + 4 days', () => {
+    const store = fresh()
+    const p = store.getState().addPhase()
+    const t = store.getState().addTask(p)
+    const phase = selectActive(store.getState()).phases[0]
+    expect(phase?.tasks[0]).toMatchObject({
+      id: t,
+      start: phase?.start,
+      end: addDay(phase?.start ?? '', 4),
+    })
+  })
+  it('addTask does not throw when the phase start is invalid', () => {
+    const store = fresh()
+    const p = store.getState().addPhase()
+    store.getState().updatePhase(p, { start: '2026-' })
+    expect(() => store.getState().addTask(p)).not.toThrow()
+  })
+  it('removeTask removes only that task', () => {
+    const store = fresh()
+    const p = store.getState().addPhase()
+    const t1 = store.getState().addTask(p)
+    const t2 = store.getState().addTask(p)
+    store.getState().removeTask(p, t1)
+    expect(selectActive(store.getState()).phases[0]?.tasks.map((t) => t.id)).toEqual([t2])
+  })
+  it('updateTask and moveTask work', () => {
+    const store = fresh()
+    const p = store.getState().addPhase()
+    const t1 = store.getState().addTask(p)
+    const t2 = store.getState().addTask(p)
+    store.getState().updateTask(p, t1, { name: 'N' })
+    store.getState().moveTask(p, t1, 1)
+    const tasks = selectActive(store.getState()).phases[0]?.tasks
+    expect(tasks?.map((t) => t.id)).toEqual([t2, t1])
+    expect(tasks?.[1]?.name).toBe('N')
+  })
+})
+
+describe('milestones', () => {
+  it('defaults to the last phase end, else today', () => {
+    const store = fresh()
+    const m0 = store.getState().addMilestone()
+    expect(selectActive(store.getState()).milestones[0]?.date).toBe(todayISO())
+    store.getState().removeMilestone(m0)
+    store.getState().addPhase()
+    store.getState().addMilestone()
+    const s = selectActive(store.getState())
+    expect(s.milestones[0]?.date).toBe(s.phases[0]?.end)
+  })
+  it('updateMilestone works', () => {
+    const store = fresh()
+    const m = store.getState().addMilestone()
+    store.getState().updateMilestone(m, { name: 'Go' })
+    expect(selectActive(store.getState()).milestones[0]?.name).toBe('Go')
+  })
+})
+
+describe('schedules', () => {
+  it('deleteSchedule on the only schedule leaves one fresh sample, active', () => {
+    const store = fresh()
+    store.getState().deleteSchedule('a')
+    const s = store.getState()
+    expect(s.order).toHaveLength(1)
+    expect(Object.keys(s.schedules)).toHaveLength(1)
+    expect(s.activeId).toBe(s.order[0])
+    expect(s.activeId).not.toBe('sample-schedule')
+    expect(s.activeId).not.toBe('a')
+    expect(selectActive(s).phases.length).toBeGreaterThan(0)
+  })
+  it('deleting the active schedule activates a neighbor', () => {
+    const store = fresh()
+    const b = store.getState().createSchedule()
+    expect(store.getState().activeId).toBe(b)
+    store.getState().deleteSchedule(b)
+    expect(store.getState().activeId).toBe('a')
+    expect(store.getState().order).toEqual(['a'])
+  })
+  it('duplicateSchedule copies deeply with a new id and becomes active', () => {
+    const store = fresh()
+    const p = store.getState().addPhase()
+    const d = store.getState().duplicateSchedule('a')
+    expect(d).not.toBe('a')
+    expect(store.getState().activeId).toBe(d)
+    expect(store.getState().order).toEqual(['a', d])
+    store.getState().updatePhase(p, { name: 'changed' })
+    expect(store.getState().schedules[d]?.phases[0]?.name).toBe('changed')
+    expect(store.getState().schedules.a?.phases[0]?.name).toBe('Phase 1')
+  })
+  it('setActive ignores unknown ids', () => {
+    const store = fresh()
+    store.getState().setActive('zzz')
+    expect(store.getState().activeId).toBe('a')
+  })
+  it('updateSettings patches the active schedule', () => {
+    const store = fresh()
+    store.getState().updateSettings({ title: 'T', locale: 'fr', weekStartsOn: 0 })
+    expect(selectActive(store.getState())).toMatchObject({
+      title: 'T',
+      locale: 'fr',
+      weekStartsOn: 0,
+    })
+  })
+  it('importSchedule assigns a new id and becomes active', () => {
+    const store = fresh()
+    const src = sampleSchedule('en')
+    const id = store.getState().importSchedule(src)
+    expect(id).not.toBe(src.id)
+    expect(store.getState().activeId).toBe(id)
+    expect(store.getState().schedules[id]?.id).toBe(id)
+    const id2 = store.getState().importSchedule(src)
+    expect(id2).not.toBe(id)
+  })
+})
+
+function addDay(s: string, n: number): string {
+  const [y, m, d] = s.split('-').map(Number)
+  const dt = new Date(y ?? 0, (m ?? 1) - 1, (d ?? 1) + n)
+  const p = (x: number) => String(x).padStart(2, '0')
+  return `${dt.getFullYear()}-${p(dt.getMonth() + 1)}-${p(dt.getDate())}`
+}
