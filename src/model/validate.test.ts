@@ -8,6 +8,7 @@ import {
   parseScheduleJson,
   renderableSchedule,
   sanitizeCalendar,
+  sanitizeGantt,
   sanitizeSchedule,
   validateSchedule,
 } from './validate'
@@ -240,6 +241,16 @@ describe('calendar settings', () => {
   test('sanitizeSchedule fills a missing calendar', () => {
     const { calendar: _c, ...rest } = sampleSchedule('en')
     expect(sanitizeSchedule(rest as unknown as Schedule).calendar).toEqual(DEFAULT_CALENDAR)
+  })
+  test('sanitizeGantt falls back to the default per field', () => {
+    for (const v of [undefined, { weekLabels: 'bogus' }, 42]) {
+      expect(sanitizeGantt(v)).toEqual({ weekLabels: 'month' })
+    }
+    expect(sanitizeGantt({ weekLabels: 'project' })).toEqual({ weekLabels: 'project' })
+  })
+  test('sanitizeSchedule fills a missing gantt', () => {
+    const { gantt: _g, ...rest } = sampleSchedule('en')
+    expect(sanitizeSchedule(rest as unknown as Schedule).gantt).toEqual({ weekLabels: 'month' })
   })
   test('parseScheduleJson accepts v1 JSON without calendar', () => {
     const { calendar: _c, ...rest } = sampleSchedule('en')

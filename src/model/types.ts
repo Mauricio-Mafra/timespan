@@ -10,6 +10,12 @@ export interface CalendarSettings {
   until: YearMonth | null
 }
 
+export type WeekLabels = 'month' | 'project'
+
+export interface GanttSettings {
+  weekLabels: WeekLabels
+}
+
 export interface Schedule {
   version: 1
   id: string
@@ -17,6 +23,7 @@ export interface Schedule {
   phases: Phase[] // ordered as the user ordered them
   milestones: Milestone[]
   calendar: CalendarSettings
+  gantt: GanttSettings
   updatedAt: string // ISO timestamp
 }
 

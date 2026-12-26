@@ -1,6 +1,6 @@
 import { PALETTE } from './palette'
 import type { Locale, Phase, Schedule } from './types'
-import { DEFAULT_CALENDAR } from './validate'
+import { DEFAULT_CALENDAR, DEFAULT_GANTT } from './validate'
 
 const UPDATED = '2026-12-24T12:00:00.000Z'
 
@@ -63,6 +63,7 @@ export function sampleSchedule(locale: Locale): Schedule {
     phases,
     milestones: [{ id: 'sample-milestone-1', name: n.mvp, date: '2026-11-14' }],
     calendar: { ...DEFAULT_CALENDAR },
+    gantt: { ...DEFAULT_GANTT },
     updatedAt: UPDATED,
   }
 }
@@ -80,6 +81,7 @@ function base(
     phases,
     milestones,
     calendar: { ...DEFAULT_CALENDAR },
+    gantt: { ...DEFAULT_GANTT },
     updatedAt: UPDATED,
   }
 }

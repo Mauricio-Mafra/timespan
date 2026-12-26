@@ -6,6 +6,7 @@ import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
 import type {
   CalendarSettings,
+  GanttSettings,
   ISODate,
   Locale,
   Milestone,
@@ -13,7 +14,7 @@ import type {
   Schedule,
   Task,
 } from '../model/types'
-import { DEFAULT_CALENDAR } from '../model/validate'
+import { DEFAULT_CALENDAR, DEFAULT_GANTT } from '../model/validate'
 import { type AppData, loadData, safeStorage } from './persistence'
 
 export type { AppData } from './persistence'
@@ -26,6 +27,7 @@ export interface Actions {
   setLocale(locale: Locale): void
   updateSettings(patch: Partial<Pick<Schedule, 'title'>>): void
   updateCalendar(patch: Partial<CalendarSettings>): void
+  updateGantt(patch: Partial<GanttSettings>): void
   addPhase(range?: { start: ISODate; end: ISODate }): string
   updatePhase(id: string, patch: Partial<Omit<Phase, 'id' | 'tasks'>>): void
   shiftPhase(id: string, days: number): void
@@ -112,6 +114,7 @@ export function createAppStore(initial: AppData) {
           phases: [],
           milestones: [],
           calendar: { ...DEFAULT_CALENDAR },
+          gantt: { ...DEFAULT_GANTT },
           updatedAt: nowISO(),
         })
         return id
@@ -149,6 +152,9 @@ export function createAppStore(initial: AppData) {
       },
       updateCalendar(patch) {
         edit((s) => ({ ...s, calendar: { ...s.calendar, ...patch } }))
+      },
+      updateGantt(patch) {
+        edit((s) => ({ ...s, gantt: { ...s.gantt, ...patch } }))
       },
 
       addPhase(range) {
