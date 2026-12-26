@@ -367,6 +367,33 @@ describe('calendar drag in highlighter mode', () => {
     expect([phases()[0]?.start, phases()[0]?.end]).toEqual(['2026-11-04', '2026-11-07'])
   })
 
+  it('numbers are INK with no halo, bold on phase days only', () => {
+    const num = (d: string) => tile(d).querySelector('text') as Element
+    const phaseDay = num('2026-11-04')
+    expect(phaseDay.getAttribute('fill')).toBe('#1A1A1A')
+    expect(phaseDay.getAttribute('stroke')).toBeNull()
+    expect(phaseDay.getAttribute('font-weight')).toBe('700')
+    const plain = num('2026-11-10')
+    expect(plain.getAttribute('fill')).toBe('#1A1A1A')
+    expect(plain.getAttribute('stroke')).toBeNull()
+    expect(plain.getAttribute('font-weight')).toBe('400')
+  })
+
+  it('a non-phase day has exactly one hit rect with no phase id', () => {
+    const hits = tile('2026-11-10').querySelectorAll('[data-hit]')
+    expect(hits).toHaveLength(1)
+    expect(hits[0]?.hasAttribute('data-phase-id')).toBe(false)
+  })
+
+  it('a milestone day keeps its diamond and dragging it moves the milestone', () => {
+    const m = tile('2026-11-12').querySelector('[data-milestone-id]') as Element
+    expect(m.querySelector('path, polygon')).not.toBeNull()
+    down(m)
+    moveTo('2026-11-13')
+    up('2026-11-13')
+    expect(selectActive(appStore.getState()).milestones[0]?.date).toBe('2026-11-13')
+  })
+
   it('hovering a phase shows the arrows', () => {
     const hit = tile('2026-11-03').querySelector('[data-hit][data-phase-id="a"]') as Element
     fireEvent.pointerMove(hit, { ...mouse, buttons: 0 })

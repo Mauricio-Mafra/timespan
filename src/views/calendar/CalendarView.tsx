@@ -51,86 +51,88 @@ function bandPath(x0: number, x1: number, y: number, h: number, rl: boolean, rr:
   )
 }
 
-function Tile({
-  day,
-  x,
-  y,
-  uid,
-  highlight,
-  highlighter,
-}: {
+interface TileProps {
   day: CalendarDay
   x: number
   y: number
   uid: string
   highlight: boolean
-  highlighter: boolean
+}
+
+function DayNumber({
+  day,
+  x,
+  y,
+  fill,
+  halo,
+}: {
+  day: CalendarDay
+  x: number
+  y: number
+  fill: string
+  halo?: string // set on phase days in squares mode
 }) {
+  const shifted = day.milestones.length > 0
+  const bold = day.phaseIds.length > 0
+  return (
+    <text
+      x={x + TILE_W / 2 - (shifted ? MILESTONE_SHIFT : 0)}
+      y={y + TILE_H / 2 + 4.5 + (shifted ? MILESTONE_DROP : 0)}
+      textAnchor="middle"
+      pointerEvents="none"
+      fontFamily={FONT}
+      fontSize={13}
+      fontWeight={bold ? 700 : 400}
+      fill={fill}
+      stroke={halo}
+      strokeWidth={halo ? 2.5 : undefined}
+      strokeLinejoin={halo ? 'round' : undefined}
+      paintOrder={halo ? 'stroke' : undefined}
+    >
+      {day.day}
+    </text>
+  )
+}
+
+function MilestoneMark({ day, x, y }: { day: CalendarDay; x: number; y: number }) {
+  if (day.milestones.length === 0) return null
+  return (
+    <g data-milestone-id={day.milestoneIds[0]}>
+      <Diamond
+        cx={x + TILE_W - MILESTONE_R - 1}
+        cy={y + MILESTONE_R + 1}
+        r={MILESTONE_R}
+        fill="#FFFFFF"
+        stroke={NAVY}
+      />
+    </g>
+  )
+}
+
+function HighlightRing({ x, y }: { x: number; y: number }) {
+  return (
+    <rect
+      data-export="omit"
+      x={x}
+      y={y}
+      width={TILE_W}
+      height={TILE_H}
+      rx={6}
+      fill="none"
+      stroke={NAVY}
+      strokeWidth={2}
+      pointerEvents="none"
+    />
+  )
+}
+
+function SquareTile({ day, x, y, uid, highlight }: TileProps) {
   const colors = day.phaseColors
   const clipId = `${uid}-${day.date}`
   const first = colors[0]
   const numColor = colors.some((c) => textColorFor(c) === '#FFFFFF') ? '#FFFFFF' : INK
   const halo = numColor === '#FFFFFF' ? '#1A1A1A' : '#FFFFFF'
   const bandH = TILE_H / Math.max(colors.length, 1)
-  const shifted = day.milestones.length > 0
-  if (highlighter) {
-    const ids = day.phaseIds.length > 0 ? day.phaseIds : [undefined]
-    const laneH = TILE_H / ids.length
-    return (
-      <g data-date={day.date}>
-        <text
-          x={x + TILE_W / 2 - (shifted ? MILESTONE_SHIFT : 0)}
-          y={y + TILE_H / 2 + 4.5 + (shifted ? MILESTONE_DROP : 0)}
-          textAnchor="middle"
-          pointerEvents="none"
-          fontFamily={FONT}
-          fontSize={13}
-          fontWeight={first ? 700 : 400}
-          fill={INK}
-        >
-          {day.day}
-        </text>
-        {ids.map((id, i) => (
-          <rect
-            key={id ?? 'none'}
-            data-hit=""
-            data-export="omit"
-            data-phase-id={id}
-            x={x}
-            y={y + i * laneH}
-            width={TILE_W}
-            height={laneH}
-            fill="transparent"
-          />
-        ))}
-        {shifted && (
-          <g data-milestone-id={day.milestoneIds[0]}>
-            <Diamond
-              cx={x + TILE_W - MILESTONE_R - 1}
-              cy={y + MILESTONE_R + 1}
-              r={MILESTONE_R}
-              fill="#FFFFFF"
-              stroke={NAVY}
-            />
-          </g>
-        )}
-        {highlight && (
-          <rect
-            data-export="omit"
-            x={x}
-            y={y}
-            width={TILE_W}
-            height={TILE_H}
-            rx={6}
-            fill="none"
-            stroke={NAVY}
-            strokeWidth={2}
-            pointerEvents="none"
-          />
-        )}
-      </g>
-    )
-  }
   return (
     <g data-date={day.date}>
       {first ? (
@@ -165,49 +167,41 @@ function Tile({
           stroke={BORDER}
         />
       )}
-      <text
-        x={x + TILE_W / 2 - (day.milestones.length > 0 ? MILESTONE_SHIFT : 0)}
-        y={y + TILE_H / 2 + 4.5 + (day.milestones.length > 0 ? MILESTONE_DROP : 0)}
-        textAnchor="middle"
-        pointerEvents="none"
-        fontFamily={FONT}
-        fontSize={13}
-        fontWeight={first ? 700 : 400}
-        fill={numColor}
-        stroke={first ? halo : undefined}
-        strokeWidth={first ? 2.5 : undefined}
-        strokeLinejoin="round"
-        paintOrder="stroke"
-      >
-        {day.day}
-      </text>
-      {day.milestones.length > 0 && (
-        <g data-milestone-id={day.milestoneIds[0]}>
-          <Diamond
-            cx={x + TILE_W - MILESTONE_R - 1}
-            cy={y + MILESTONE_R + 1}
-            r={MILESTONE_R}
-            fill="#FFFFFF"
-            stroke={NAVY}
-          />
-        </g>
-      )}
-      {highlight && (
-        <rect
-          data-export="omit"
-          x={x}
-          y={y}
-          width={TILE_W}
-          height={TILE_H}
-          rx={6}
-          fill="none"
-          stroke={NAVY}
-          strokeWidth={2}
-          pointerEvents="none"
-        />
-      )}
+      <DayNumber day={day} x={x} y={y} fill={numColor} halo={first ? halo : undefined} />
+      <MilestoneMark day={day} x={x} y={y} />
+      {highlight && <HighlightRing x={x} y={y} />}
     </g>
   )
+}
+
+// Bands are drawn per week by the card; the tile only carries the number and the hit areas.
+function HighlighterTile({ day, x, y, highlight }: TileProps) {
+  const ids = day.phaseIds.length > 0 ? day.phaseIds : [undefined]
+  const laneH = TILE_H / ids.length
+  return (
+    <g data-date={day.date}>
+      <DayNumber day={day} x={x} y={y} fill={INK} />
+      {ids.map((id, i) => (
+        <rect
+          key={id ?? 'none'}
+          data-hit=""
+          data-export="omit"
+          data-phase-id={id}
+          x={x}
+          y={y + i * laneH}
+          width={TILE_W}
+          height={laneH}
+          fill="transparent"
+        />
+      ))}
+      <MilestoneMark day={day} x={x} y={y} />
+      {highlight && <HighlightRing x={x} y={y} />}
+    </g>
+  )
+}
+
+function Tile({ highlighter, ...props }: TileProps & { highlighter: boolean }) {
+  return highlighter ? <HighlighterTile {...props} /> : <SquareTile {...props} />
 }
 
 const LEGEND_W = W - 2 * MARGIN
