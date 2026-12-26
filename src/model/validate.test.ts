@@ -2,9 +2,12 @@ import { PALETTE } from './palette'
 import { sampleSchedule, stressSchedules } from './samples'
 import type { Schedule } from './types'
 import {
+  DEFAULT_CALENDAR,
   exceedsMaxSpan,
+  isYearMonth,
   parseScheduleJson,
   renderableSchedule,
+  sanitizeCalendar,
   sanitizeSchedule,
   validateSchedule,
 } from './validate'
@@ -208,4 +211,44 @@ test('legacy per-schedule locale is accepted and stripped', () => {
   if (r.ok) expect('locale' in r.schedule).toBe(false)
   // an unknown legacy value is ignored too, not a reason to reject
   expect(parseScheduleJson(JSON.stringify({ ...legacy, locale: 'xx' })).ok).toBe(true)
+})
+
+describe('calendar settings', () => {
+  const custom = {
+    dayStyle: 'highlighter',
+    monthsPerRow: 3,
+    from: '2026-01',
+    until: '2026-12',
+  } as const
+
+  test('sanitizeCalendar defaults and round-trip', () => {
+    expect(sanitizeCalendar(undefined)).toEqual(DEFAULT_CALENDAR)
+    expect(sanitizeCalendar({ ...custom })).toEqual(custom)
+    expect(
+      sanitizeCalendar({ dayStyle: 'x', monthsPerRow: 7, from: '2026-13', until: '1899-05' }),
+    ).toEqual(DEFAULT_CALENDAR)
+  })
+  test('sanitizeCalendar falls back per field', () => {
+    expect(sanitizeCalendar({ ...custom, monthsPerRow: 9 })).toEqual({ ...custom, monthsPerRow: 4 })
+  })
+  test('isYearMonth', () => {
+    expect(isYearMonth('2199-12')).toBe(true)
+    expect(isYearMonth('2200-01')).toBe(false)
+    expect(isYearMonth('2026-1')).toBe(false)
+    expect(isYearMonth(2026)).toBe(false)
+  })
+  test('sanitizeSchedule fills a missing calendar', () => {
+    const { calendar: _c, ...rest } = sampleSchedule('en')
+    expect(sanitizeSchedule(rest as unknown as Schedule).calendar).toEqual(DEFAULT_CALENDAR)
+  })
+  test('parseScheduleJson accepts v1 JSON without calendar', () => {
+    const { calendar: _c, ...rest } = sampleSchedule('en')
+    const r = parseScheduleJson(JSON.stringify(rest))
+    expect(r.ok && r.schedule.calendar).toEqual(DEFAULT_CALENDAR)
+  })
+  test('export then import keeps a non-default calendar', () => {
+    const s = { ...sampleSchedule('en'), calendar: { ...custom } }
+    const r = parseScheduleJson(JSON.stringify(s))
+    expect(r.ok && r.schedule.calendar).toEqual(custom)
+  })
 })

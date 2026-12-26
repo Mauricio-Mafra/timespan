@@ -270,3 +270,21 @@ describe('initial language', () => {
     expect(Object.values(d.schedules)[0]?.title).toBe(sampleSchedule(expected as 'en').title)
   })
 })
+
+describe('updateCalendar', () => {
+  it('changes only the given field in one store update', () => {
+    const store = fresh()
+    const before = selectActive(store.getState()).calendar
+    let n = 0
+    store.subscribe(() => n++)
+    store.getState().updateCalendar({ monthsPerRow: 2 })
+    expect(n).toBe(1)
+    expect(selectActive(store.getState()).calendar).toEqual({ ...before, monthsPerRow: 2 })
+  })
+  it('new schedules get the default calendar', () => {
+    const store = fresh()
+    store.getState().updateCalendar({ dayStyle: 'highlighter' })
+    store.getState().createSchedule()
+    expect(selectActive(store.getState()).calendar.dayStyle).toBe('squares')
+  })
+})

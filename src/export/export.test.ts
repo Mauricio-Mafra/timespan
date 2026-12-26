@@ -1,3 +1,8 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { sampleSchedule } from '../model/samples'
+import { DEFAULT_CALENDAR } from '../model/validate'
+import CalendarView from '../views/calendar/CalendarView'
 import { exportFilename, prepareSvgForExport } from './export'
 
 describe('exportFilename', () => {
@@ -93,5 +98,30 @@ describe('prepareSvgForExport omit', () => {
       expect(out.querySelector('#keep')).not.toBeNull()
     }
     expect(src.querySelectorAll('[data-export="omit"]')).toHaveLength(2)
+  })
+})
+
+describe('prepareSvgForExport on a scaled highlighter calendar', () => {
+  it('keeps the card transforms and drops hit rects in pdf mode', () => {
+    const sch = {
+      ...sampleSchedule('en'),
+      calendar: { ...DEFAULT_CALENDAR, dayStyle: 'highlighter' as const, monthsPerRow: 3 as const },
+    }
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(
+      createElement(CalendarView, { schedule: sch, locale: 'en', interactive: true }),
+    )
+    const svg = host.querySelector('svg') as unknown as SVGSVGElement
+    expect(svg.querySelectorAll('[data-hit]').length).toBeGreaterThan(0)
+    const before = [...svg.querySelectorAll('[data-month-card]')].map((g) =>
+      g.getAttribute('transform'),
+    )
+    const out = prepareSvgForExport(svg, { target: 'pdf' })
+    expect(out.querySelectorAll('[data-hit]')).toHaveLength(0)
+    const after = [...out.querySelectorAll('[data-month-card]')].map((g) =>
+      g.getAttribute('transform'),
+    )
+    expect(before.some((t) => t?.includes('scale('))).toBe(true)
+    expect(after).toEqual(before)
   })
 })

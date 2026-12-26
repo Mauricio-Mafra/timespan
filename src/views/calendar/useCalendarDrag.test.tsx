@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schedule } from '../../model/types'
+import { DEFAULT_CALENDAR } from '../../model/validate'
 import { appStore, freshData, selectActive, selectLocale, useStore } from '../../store/store'
 import CalendarView from './CalendarView'
 
@@ -50,7 +51,7 @@ function up(date: string | null) {
   fireEvent.pointerUp(svg, mouse)
 }
 const phases = () => selectActive(appStore.getState()).phases
-const omit = () => container.querySelectorAll('[data-export="omit"]').length
+const omit = () => container.querySelectorAll('[data-export="omit"]:not([data-hit])').length
 const months = () => container.querySelectorAll('[data-month-header]').length
 const arrows = () =>
   [...container.querySelectorAll('[data-resize-arrow]')].map((g) => {
@@ -316,5 +317,87 @@ describe('calendar drag', () => {
     fireEvent.pointerUp(plain, mouse)
     expect(r.container.querySelectorAll('[data-export="omit"]')).toHaveLength(0)
     expect(selectActive(appStore.getState())).toEqual(before)
+  })
+
+  describe('at 2 months per row', () => {
+    beforeEach(() => {
+      appStore.getState().updateCalendar({ monthsPerRow: 2 })
+    })
+
+    it('still moves a phase by dragging', () => {
+      const stripe = tile('2026-11-17').querySelector('[data-phase-id="p"]') as Element
+      down(stripe)
+      moveTo('2026-11-19')
+      up('2026-11-19')
+      expect(phases().find((p) => p.id === 'p')).toMatchObject({
+        start: '2026-11-18',
+        end: '2026-11-22',
+      })
+    })
+
+    it('puts each resize arrow in the card of its tile', () => {
+      const stripe = (d: string) => tile(d).querySelector('[data-phase-id="p"]') as Element
+      fireEvent.pointerMove(stripe('2026-11-17'), { ...mouse, buttons: 0 })
+      const found = [...container.querySelectorAll('[data-resize-arrow]')]
+      expect(found).toHaveLength(2)
+      const cards = [tile('2026-11-16'), tile('2026-11-20')].map((t) =>
+        t.closest('[data-month-card]'),
+      )
+      expect(cards[0]).not.toBeNull()
+      expect(found.map((a) => a.closest('[data-month-card]'))).toEqual(cards)
+    })
+  })
+})
+
+describe('calendar drag in highlighter mode', () => {
+  beforeEach(() => {
+    const id = appStore.getState().activeId
+    const s = selectActive(appStore.getState())
+    appStore.setState({
+      schedules: { [id]: { ...s, calendar: { ...DEFAULT_CALENDAR, dayStyle: 'highlighter' } } },
+    })
+  })
+
+  it('moves a phase by its hit rect', () => {
+    const hit = tile('2026-11-04').querySelector('[data-hit][data-phase-id="a"]') as Element
+    expect(hit).not.toBeNull()
+    down(hit)
+    moveTo('2026-11-05')
+    up('2026-11-05')
+    expect([phases()[0]?.start, phases()[0]?.end]).toEqual(['2026-11-04', '2026-11-07'])
+  })
+
+  it('numbers are INK with no halo, bold on phase days only', () => {
+    const num = (d: string) => tile(d).querySelector('text') as Element
+    const phaseDay = num('2026-11-04')
+    expect(phaseDay.getAttribute('fill')).toBe('#1A1A1A')
+    expect(phaseDay.getAttribute('stroke')).toBeNull()
+    expect(phaseDay.getAttribute('font-weight')).toBe('700')
+    const plain = num('2026-11-10')
+    expect(plain.getAttribute('fill')).toBe('#1A1A1A')
+    expect(plain.getAttribute('stroke')).toBeNull()
+    expect(plain.getAttribute('font-weight')).toBe('400')
+  })
+
+  it('a non-phase day has exactly one hit rect with no phase id', () => {
+    const hits = tile('2026-11-10').querySelectorAll('[data-hit]')
+    expect(hits).toHaveLength(1)
+    expect(hits[0]?.hasAttribute('data-phase-id')).toBe(false)
+  })
+
+  it('a milestone day keeps its diamond and dragging it moves the milestone', () => {
+    const m = tile('2026-11-12').querySelector('[data-milestone-id]') as Element
+    expect(m.querySelector('path, polygon')).not.toBeNull()
+    down(m)
+    moveTo('2026-11-13')
+    up('2026-11-13')
+    expect(selectActive(appStore.getState()).milestones[0]?.date).toBe('2026-11-13')
+  })
+
+  it('hovering a phase shows the arrows', () => {
+    const hit = tile('2026-11-03').querySelector('[data-hit][data-phase-id="a"]') as Element
+    fireEvent.pointerMove(hit, { ...mouse, buttons: 0 })
+    expect(arrows().length).toBeGreaterThan(0)
+    expect(omit()).toBeGreaterThan(0)
   })
 })

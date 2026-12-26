@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { sampleSchedule, stressSchedules } from '../../model/samples'
+import { DEFAULT_CALENDAR } from '../../model/validate'
 import type { CalendarDay, CalendarLayout } from './layout'
-import { computeCalendar } from './layout'
+import { computeCalendar, RANGE_MAX_EXTRA } from './layout'
 
 function findDay(l: CalendarLayout, date: string): CalendarDay | undefined {
   for (const m of l.months)
@@ -154,5 +155,74 @@ describe('computeCalendar ids and extra months', () => {
       [2026, 11],
     ])
     expect(computeCalendar(sch, 'en', { reach: '2026-08-01' }).months).toHaveLength(1)
+  })
+})
+
+describe('computeCalendar show from/until range', () => {
+  const base = sampleSchedule('en')
+  const mk = (
+    from: string | null,
+    until: string | null,
+    phases: [string, string][] = [['2026-10-10', '2026-12-05']],
+  ) => ({
+    ...base,
+    phases: phases.map(([start, end], i) => ({
+      id: `p${i}`,
+      name: `p${i}`,
+      start,
+      end,
+      color: '#3366CC',
+      tasks: [],
+    })),
+    milestones: [],
+    calendar: { ...DEFAULT_CALENDAR, from, until } as typeof base.calendar,
+  })
+  const keys = (s: ReturnType<typeof mk>, opts = {}) =>
+    computeCalendar(s, 'en', opts).months.map((m) => `${m.year}-${m.month0 + 1}`)
+
+  it('exports RANGE_MAX_EXTRA', () => expect(RANGE_MAX_EXTRA).toBe(72))
+
+  it('year view shows Jan..Dec', () => {
+    const k = keys(mk('2026-01', '2026-12'))
+    expect(k).toHaveLength(12)
+    expect(k[0]).toBe('2026-1')
+    expect(k[11]).toBe('2026-12')
+  })
+
+  it('range never cuts the project', () => {
+    expect(keys(mk('2026-11', '2026-11'))).toEqual(['2026-10', '2026-11', '2026-12'])
+  })
+
+  it('reversed range still only adds months', () => {
+    const k = keys(mk('2026-12', '2026-01'))
+    expect(k).toHaveLength(12)
+    expect(k[0]).toBe('2026-1')
+    expect(k[11]).toBe('2026-12')
+  })
+
+  it('clamps to 72 months either side', () => {
+    expect(keys(mk('1900-01', null))[0]).toBe('2020-10')
+    expect(keys(mk(null, '2199-12')).at(-1)).toBe('2032-12')
+  })
+
+  it('with the sample, from 2021-01 starts at January 2021', () => {
+    const s = { ...base, calendar: { ...DEFAULT_CALENDAR, from: '2021-01' } }
+    expect(computeCalendar(s, 'en').months[0]).toMatchObject({ year: 2021, month0: 0 })
+  })
+
+  it('caps a range-only schedule at MAX_SPAN_MONTHS', () => {
+    expect(keys(mk('1900-01', '2199-12', []))).toHaveLength(121)
+  })
+
+  it('with no dates shows the range alone', () => {
+    expect(keys(mk('2027-03', '2027-05', []))).toEqual(['2027-3', '2027-4', '2027-5'])
+    expect(keys(mk(null, '2027-05', []))).toEqual(['2027-5'])
+    expect(keys(mk('2027-05', null, []))).toEqual(['2027-5'])
+    expect(keys(mk(null, null, []))).toEqual([])
+  })
+
+  it('drag reach and extraMonths apply after the clamp', () => {
+    const k = keys(mk(null, '2026-12'), { reach: '2027-01-15', extraMonths: 1 })
+    expect(k.at(-1)).toBe('2027-2')
   })
 })

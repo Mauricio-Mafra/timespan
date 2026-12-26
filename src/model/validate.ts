@@ -1,6 +1,14 @@
 import { parseDay } from './dates'
 import { PALETTE } from './palette'
-import type { Milestone, Phase, Schedule, Task } from './types'
+import type {
+  CalendarSettings,
+  DayStyle,
+  Milestone,
+  Phase,
+  Schedule,
+  Task,
+  YearMonth,
+} from './types'
 
 export type IssueCode = 'missing-name' | 'missing-date' | 'end-before-start' | 'task-outside-phase'
 
@@ -135,6 +143,39 @@ export function isSchedule(v: unknown): v is Schedule {
 
 const HEX6 = /^#[0-9a-f]{6}$/i
 
+export const DEFAULT_CALENDAR: CalendarSettings = {
+  dayStyle: 'squares',
+  monthsPerRow: 4,
+  from: null,
+  until: null,
+}
+
+export function isYearMonth(v: unknown): v is YearMonth {
+  if (typeof v !== 'string') return false
+  const m = /^(\d{4})-(\d{2})$/.exec(v)
+  if (!m) return false
+  const y = Number(m[1])
+  const mo = Number(m[2])
+  return y >= 1900 && y <= 2199 && mo >= 1 && mo <= 12
+}
+
+/** Field by field: any invalid field falls back to its default; never rejects. */
+export function sanitizeCalendar(v: unknown): CalendarSettings {
+  const c: Rec = isRec(v) ? v : {}
+  const mpr = c.monthsPerRow
+  return {
+    dayStyle: (c.dayStyle === 'squares' || c.dayStyle === 'highlighter'
+      ? c.dayStyle
+      : DEFAULT_CALENDAR.dayStyle) as DayStyle,
+    monthsPerRow:
+      mpr === 1 || mpr === 2 || mpr === 3 || mpr === 4 || mpr === 5 || mpr === 6
+        ? mpr
+        : DEFAULT_CALENDAR.monthsPerRow,
+    from: isYearMonth(c.from) ? c.from : null,
+    until: isYearMonth(c.until) ? c.until : null,
+  }
+}
+
 function pickTask(t: Task): Task {
   return { id: t.id, name: t.name, start: t.start, end: t.end }
 }
@@ -163,6 +204,7 @@ export function sanitizeSchedule(v: Schedule): Schedule {
     weekStartsOn: v.weekStartsOn,
     phases: v.phases.map(pickPhase),
     milestones: v.milestones.map(pickMilestone),
+    calendar: sanitizeCalendar((v as { calendar?: unknown }).calendar),
     updatedAt: v.updatedAt,
   }
 }

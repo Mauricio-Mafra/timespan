@@ -1,6 +1,7 @@
 import { formatDay, formatRange, monthLabel, weekdayLabels } from '../../i18n/i18n'
 import { eachDay, parseDay, toISODay } from '../../model/dates'
 import type { ISODate, Locale, Schedule } from '../../model/types'
+import { MAX_SPAN_MONTHS } from '../../model/validate'
 
 export interface CalendarDay {
   date: ISODate
@@ -28,6 +29,14 @@ export interface CalendarLayout {
   legend: LegendEntry[]
 }
 
+export const RANGE_MAX_EXTRA = 72
+
+/** 'YYYY-MM' -> month key (y*12+m0), or null when unset/invalid. */
+function ymKey(ym: string | null): number | null {
+  const m = ym ? /^(\d{4})-(\d{2})$/.exec(ym) : null
+  return m ? Number(m[1]) * 12 + Number(m[2]) - 1 : null
+}
+
 /** `s` must already be renderable (valid dates, end >= start). */
 export function computeCalendar(
   s: Schedule,
@@ -43,13 +52,38 @@ export function computeCalendar(
     for (const t of p.tasks) dates.push(t.start, t.end)
   }
   for (const m of s.milestones) dates.push(m.date)
-  if (dates.length === 0) return { weekdays, months: [], legend: [] }
 
-  const sorted = [...dates].sort() // ISO strings sort chronologically
-  const first = parseDay(sorted[0] as string)
-  const lastISO = sorted[sorted.length - 1] as string
-  const last = parseDay(opts.reach && opts.reach > lastISO ? opts.reach : lastISO)
-  if (!first || !last) return { weekdays, months: [], legend: [] }
+  // Month range, in month keys (y*12+m0). The project's months are always
+  // shown; the show from/until range only adds up to RANGE_MAX_EXTRA more
+  // either side. With no dates the range alone is shown.
+  const ends = [ymKey(s.calendar.from), ymKey(s.calendar.until)].filter(
+    (k): k is number => k !== null,
+  )
+  const rangeLo = ends.length ? Math.min(...ends) : null
+  const rangeHi = ends.length ? Math.max(...ends) : null
+  let lo: number
+  let hi: number
+  let firstYear: number
+  if (dates.length === 0) {
+    if (rangeLo === null || rangeHi === null) return { weekdays, months: [], legend: [] }
+    lo = rangeLo
+    hi = Math.min(rangeHi, rangeLo + MAX_SPAN_MONTHS)
+    firstYear = Math.floor(lo / 12)
+  } else {
+    const sorted = [...dates].sort() // ISO strings sort chronologically
+    const first = parseDay(sorted[0] as string)
+    const lastISO = sorted[sorted.length - 1] as string
+    const last = parseDay(lastISO)
+    if (!first || !last) return { weekdays, months: [], legend: [] }
+    const projFirst = first.getFullYear() * 12 + first.getMonth()
+    const projLast = last.getFullYear() * 12 + last.getMonth()
+    lo = Math.max(Math.min(projFirst, rangeLo ?? projFirst), projFirst - RANGE_MAX_EXTRA)
+    hi = Math.min(Math.max(projLast, rangeHi ?? projLast), projLast + RANGE_MAX_EXTRA)
+    firstYear = first.getFullYear()
+  }
+  const reach = opts.reach ? parseDay(opts.reach) : null
+  if (reach) hi = Math.max(hi, reach.getFullYear() * 12 + reach.getMonth())
+  hi += Math.max(0, opts.extraMonths ?? 0)
 
   const colorsByDay = new Map<ISODate, string[]>()
   const phaseIdsByDay = new Map<ISODate, string[]>()
@@ -77,10 +111,9 @@ export function computeCalendar(
   }
 
   const months: CalendarMonth[] = []
-  let y = first.getFullYear()
-  let mo = first.getMonth()
-  const endKey = last.getFullYear() * 12 + last.getMonth() + Math.max(0, opts.extraMonths ?? 0)
-  while (y * 12 + mo <= endKey) {
+  let y = Math.floor(lo / 12)
+  let mo = lo % 12
+  while (y * 12 + mo <= hi) {
     const lead = (new Date(y, mo, 1).getDay() - s.weekStartsOn + 7) % 7
     const count = new Date(y, mo + 1, 0).getDate()
     const slots: (CalendarDay | null)[] = Array.from({ length: lead }, () => null)
@@ -106,7 +139,6 @@ export function computeCalendar(
     }
   }
 
-  const firstYear = first.getFullYear()
   const legend: LegendEntry[] = s.phases.map((p) => ({
     kind: 'phase',
     label: p.name,

@@ -1,10 +1,11 @@
-import { type Ref, useId } from 'react'
+import { Fragment, type Ref, useId } from 'react'
 import { t } from '../../i18n/i18n'
 import { textColorFor } from '../../model/palette'
 import type { Locale, Schedule } from '../../model/types'
 import { Diamond } from '../shared/Diamond'
 import { ResizeArrow } from '../shared/ResizeArrow'
 import { BORDER, FONT, INK, MARGIN, MUTED, NAVY, TITLE_BAND, W } from '../shared/theme'
+import { weekSegments } from './highlighter'
 import { type CalendarDay, computeCalendar, type LegendEntry } from './layout'
 import {
   LEGEND_LABEL_SIZE,
@@ -16,8 +17,12 @@ import {
 import { useCalendarDrag } from './useCalendarDrag'
 
 const GUTTER = 16
-const COLS = 4
-const CARD_W = (W - 2 * MARGIN - (COLS - 1) * GUTTER) / COLS
+function cardWidth(cols: number): number {
+  return (W - 2 * MARGIN - (cols - 1) * GUTTER) / cols
+}
+// Cards are drawn in the 4-column base geometry, then scaled to fit the chosen columns.
+const BASE_COLS = 4
+const CARD_W = cardWidth(BASE_COLS)
 const HEADER_H = 36
 const WEEKDAY_H = 28
 const PAD = 8
@@ -30,20 +35,98 @@ const PITCH_Y = TILE_H + GAP
 const MILESTONE_SHIFT = 4
 const MILESTONE_DROP = 3
 const MILESTONE_R = 6
+const BAND_OPACITY = 0.45
 
-function Tile({
-  day,
-  x,
-  y,
-  uid,
-  highlight,
-}: {
+// A rectangle whose left and/or right ends are fully rounded (radius = h / 2).
+function bandPath(x0: number, x1: number, y: number, h: number, rl: boolean, rr: boolean): string {
+  const r = h / 2
+  const l = rl ? r : 0
+  const rt = rr ? r : 0
+  return (
+    `M${x0 + l} ${y}H${x1 - rt}` +
+    (rr ? `A${r} ${r} 0 0 1 ${x1 - rt} ${y + h}` : `V${y + h}`) +
+    `H${x0 + l}` +
+    (rl ? `A${r} ${r} 0 0 1 ${x0 + l} ${y}` : `V${y}`) +
+    'Z'
+  )
+}
+
+interface TileProps {
   day: CalendarDay
   x: number
   y: number
   uid: string
   highlight: boolean
+}
+
+function DayNumber({
+  day,
+  x,
+  y,
+  fill,
+  halo,
+}: {
+  day: CalendarDay
+  x: number
+  y: number
+  fill: string
+  halo?: string // set on phase days in squares mode
 }) {
+  const shifted = day.milestones.length > 0
+  const bold = day.phaseIds.length > 0
+  return (
+    <text
+      x={x + TILE_W / 2 - (shifted ? MILESTONE_SHIFT : 0)}
+      y={y + TILE_H / 2 + 4.5 + (shifted ? MILESTONE_DROP : 0)}
+      textAnchor="middle"
+      pointerEvents="none"
+      fontFamily={FONT}
+      fontSize={13}
+      fontWeight={bold ? 700 : 400}
+      fill={fill}
+      stroke={halo}
+      strokeWidth={halo ? 2.5 : undefined}
+      strokeLinejoin={halo ? 'round' : undefined}
+      paintOrder={halo ? 'stroke' : undefined}
+    >
+      {day.day}
+    </text>
+  )
+}
+
+function MilestoneMark({ day, x, y }: { day: CalendarDay; x: number; y: number }) {
+  if (day.milestones.length === 0) return null
+  return (
+    <g data-milestone-id={day.milestoneIds[0]}>
+      <Diamond
+        cx={x + TILE_W - MILESTONE_R - 1}
+        cy={y + MILESTONE_R + 1}
+        r={MILESTONE_R}
+        fill="#FFFFFF"
+        stroke={NAVY}
+      />
+    </g>
+  )
+}
+
+function HighlightRing({ x, y }: { x: number; y: number }) {
+  return (
+    <rect
+      data-export="omit"
+      x={x}
+      y={y}
+      width={TILE_W}
+      height={TILE_H}
+      rx={6}
+      fill="none"
+      stroke={NAVY}
+      strokeWidth={2}
+      pointerEvents="none"
+    />
+  )
+}
+
+function SquareTile({ day, x, y, uid, highlight }: TileProps) {
   const colors = day.phaseColors
   const clipId = `${uid}-${day.date}`
   const first = colors[0]
@@ -84,49 +167,41 @@ function Tile({
           stroke={BORDER}
         />
       )}
-      <text
-        x={x + TILE_W / 2 - (day.milestones.length > 0 ? MILESTONE_SHIFT : 0)}
-        y={y + TILE_H / 2 + 4.5 + (day.milestones.length > 0 ? MILESTONE_DROP : 0)}
-        textAnchor="middle"
-        pointerEvents="none"
-        fontFamily={FONT}
-        fontSize={13}
-        fontWeight={first ? 700 : 400}
-        fill={numColor}
-        stroke={first ? halo : undefined}
-        strokeWidth={first ? 2.5 : undefined}
-        strokeLinejoin="round"
-        paintOrder="stroke"
-      >
-        {day.day}
-      </text>
-      {day.milestones.length > 0 && (
-        <g data-milestone-id={day.milestoneIds[0]}>
-          <Diamond
-            cx={x + TILE_W - MILESTONE_R - 1}
-            cy={y + MILESTONE_R + 1}
-            r={MILESTONE_R}
-            fill="#FFFFFF"
-            stroke={NAVY}
-          />
-        </g>
-      )}
-      {highlight && (
-        <rect
-          data-export="omit"
-          x={x}
-          y={y}
-          width={TILE_W}
-          height={TILE_H}
-          rx={6}
-          fill="none"
-          stroke={NAVY}
-          strokeWidth={2}
-          pointerEvents="none"
-        />
-      )}
+      <DayNumber day={day} x={x} y={y} fill={numColor} halo={first ? halo : undefined} />
+      <MilestoneMark day={day} x={x} y={y} />
+      {highlight && <HighlightRing x={x} y={y} />}
     </g>
   )
+}
+
+// Bands are drawn per week by the card; the tile only carries the number and the hit areas.
+function HighlighterTile({ day, x, y, highlight }: TileProps) {
+  const ids = day.phaseIds.length > 0 ? day.phaseIds : [undefined]
+  const laneH = TILE_H / ids.length
+  return (
+    <g data-date={day.date}>
+      <DayNumber day={day} x={x} y={y} fill={INK} />
+      {ids.map((id, i) => (
+        <rect
+          key={id ?? 'none'}
+          data-hit=""
+          data-export="omit"
+          data-phase-id={id}
+          x={x}
+          y={y + i * laneH}
+          width={TILE_W}
+          height={laneH}
+          fill="transparent"
+        />
+      ))}
+      <MilestoneMark day={day} x={x} y={y} />
+      {highlight && <HighlightRing x={x} y={y} />}
+    </g>
+  )
+}
+
+function Tile({ highlighter, ...props }: TileProps & { highlighter: boolean }) {
+  return highlighter ? <HighlighterTile {...props} /> : <SquareTile {...props} />
 }
 
 const LEGEND_W = W - 2 * MARGIN
@@ -203,12 +278,16 @@ export default function CalendarView({
     locale,
     drag.dragging ? { extraMonths: 1, reach: drag.reach } : {},
   )
+  const highlighter = schedule.calendar.dayStyle === 'highlighter'
+  const edges = new Map(schedule.phases.map((p) => [p.id, { start: p.start, end: p.end }]))
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
 
+  const cols = schedule.calendar.monthsPerRow
+  const k = cardWidth(cols) / CARD_W
   const cardRows: (typeof layout.months)[] = []
-  for (let i = 0; i < layout.months.length; i += COLS) {
-    cardRows.push(layout.months.slice(i, i + COLS))
+  for (let i = 0; i < layout.months.length; i += cols) {
+    cardRows.push(layout.months.slice(i, i + cols))
   }
 
   let y = top
@@ -216,26 +295,16 @@ export default function CalendarView({
     const maxWeeks = Math.max(...row.map((m) => m.weeks.length))
     const cardH = HEADER_H + WEEKDAY_H + maxWeeks * PITCH_Y + PAD
     const rowY = y
-    y += cardH + GUTTER
-    return row.map((m, c) => ({ m, x: MARGIN + c * (CARD_W + GUTTER), y: rowY, h: cardH }))
+    y += cardH * k + GUTTER
+    return row.map((m, c) => ({
+      m,
+      x: MARGIN + c * (cardWidth(cols) + GUTTER),
+      y: rowY,
+      h: cardH,
+    }))
   })
   const legendY = y
-
-  // where each day's tile sits, to place the resize arrows of the hovered phase
-  const tileAt = new Map<string, { x: number; y: number }>()
-  for (const { m, x, y: cy } of cards)
-    m.weeks.forEach((week, wi) => {
-      week.forEach((d, di) => {
-        if (d)
-          tileAt.set(d.date, {
-            x: x + PAD + di * PITCH_X,
-            y: cy + HEADER_H + WEEKDAY_H + wi * PITCH_Y,
-          })
-      })
-    })
   const hovered = schedule.phases.find((p) => p.id === drag.hoverPhaseId)
-  const startTile = hovered && tileAt.get(hovered.start)
-  const endTile = hovered && tileAt.get(hovered.end)
   const legendH = legendMetrics(layout.legend, LEGEND_W).height
   const height = Math.ceil(legendH > 0 ? legendY + legendH + MARGIN : y - GUTTER + MARGIN)
 
@@ -265,10 +334,14 @@ export default function CalendarView({
         </text>
       )}
       {cards.map(({ m, x, y: cy, h }) => (
-        <g key={`${m.year}-${m.month0}`}>
+        <g
+          key={`${m.year}-${m.month0}`}
+          data-month-card=""
+          transform={`translate(${x} ${cy})${k === 1 ? '' : ` scale(${k})`}`}
+        >
           <rect
-            x={x + 0.5}
-            y={cy + 0.5}
+            x={0.5}
+            y={0.5}
             width={CARD_W - 1}
             height={h - 1}
             rx={8}
@@ -276,13 +349,13 @@ export default function CalendarView({
             stroke={BORDER}
           />
           <path
-            d={`M${x} ${cy + HEADER_H}V${cy + 8}A8 8 0 0 1 ${x + 8} ${cy}H${x + CARD_W - 8}A8 8 0 0 1 ${x + CARD_W} ${cy + 8}V${cy + HEADER_H}Z`}
+            d={`M0 ${HEADER_H}V8A8 8 0 0 1 8 0H${CARD_W - 8}A8 8 0 0 1 ${CARD_W} 8V${HEADER_H}Z`}
             fill={NAVY}
           />
           <text
             data-month-header=""
-            x={x + CARD_W / 2}
-            y={cy + HEADER_H / 2 + 6}
+            x={CARD_W / 2}
+            y={HEADER_H / 2 + 6}
             textAnchor="middle"
             fontFamily={FONT}
             fontSize={17}
@@ -295,8 +368,8 @@ export default function CalendarView({
             <text
               // biome-ignore lint/suspicious/noArrayIndexKey: weekday labels may repeat; position is the identity
               key={`${i}-${wd}`}
-              x={x + PAD + i * PITCH_X + TILE_W / 2}
-              y={cy + HEADER_H + 19}
+              x={PAD + i * PITCH_X + TILE_W / 2}
+              y={HEADER_H + 19}
               textAnchor="middle"
               fontFamily={FONT}
               fontSize={12}
@@ -306,24 +379,65 @@ export default function CalendarView({
               {wd}
             </text>
           ))}
+          {highlighter &&
+            m.weeks.map((week, wi) => {
+              const rowY = HEADER_H + WEEKDAY_H + wi * PITCH_Y
+              return weekSegments(week, edges).map((sg) => {
+                const h = TILE_H / 2 / sg.lanes
+                return (
+                  <path
+                    // biome-ignore lint/suspicious/noArrayIndexKey: week rows are positional
+                    key={`band-${wi}-${sg.phaseId}-${sg.from}`}
+                    data-band={sg.phaseId}
+                    d={bandPath(
+                      PAD + sg.from * PITCH_X,
+                      PAD + sg.to * PITCH_X + TILE_W,
+                      rowY + TILE_H / 4 + sg.lane * h,
+                      h,
+                      sg.roundStart,
+                      sg.roundEnd,
+                    )}
+                    fill={sg.color}
+                    fillOpacity={BAND_OPACITY}
+                  />
+                )
+              })
+            })}
           {m.weeks.map((week, wi) =>
             week.map((d, di) =>
               d ? (
                 <Tile
                   key={d.date}
                   day={d}
-                  x={x + PAD + di * PITCH_X}
-                  y={cy + HEADER_H + WEEKDAY_H + wi * PITCH_Y}
+                  x={PAD + di * PITCH_X}
+                  y={HEADER_H + WEEKDAY_H + wi * PITCH_Y}
                   uid={uid}
                   highlight={drag.highlight.has(d.date)}
+                  highlighter={highlighter}
                 />
               ) : null,
             ),
           )}
+          {hovered &&
+            m.weeks.map((week, wi) =>
+              week.map((d, di) => {
+                if (!d || (d.date !== hovered.start && d.date !== hovered.end)) return null
+                const tx = PAD + di * PITCH_X
+                const ty = HEADER_H + WEEKDAY_H + wi * PITCH_Y
+                return (
+                  <Fragment key={`arrow-${d.date}`}>
+                    {d.date === hovered.start && (
+                      <ResizeArrow cx={tx} cy={ty + TILE_H / 2} dir="start" />
+                    )}
+                    {d.date === hovered.end && (
+                      <ResizeArrow cx={tx + TILE_W} cy={ty + TILE_H / 2} dir="end" />
+                    )}
+                  </Fragment>
+                )
+              }),
+            )}
         </g>
       ))}
-      {startTile && <ResizeArrow cx={startTile.x} cy={startTile.y + TILE_H / 2} dir="start" />}
-      {endTile && <ResizeArrow cx={endTile.x + TILE_W} cy={endTile.y + TILE_H / 2} dir="end" />}
       {layout.legend.length > 0 && <Legend entries={layout.legend} y={legendY} uid={uid} />}
     </svg>
   )

@@ -1,5 +1,14 @@
 export type ISODate = string // 'YYYY-MM-DD', calendar dates, no time zone
+export type YearMonth = string // 'YYYY-MM', years 1900-2199
+export type DayStyle = 'squares' | 'highlighter'
 export type Locale = 'pt-BR' | 'en' | 'es' | 'fr'
+
+export interface CalendarSettings {
+  dayStyle: DayStyle
+  monthsPerRow: 1 | 2 | 3 | 4 | 5 | 6
+  from: YearMonth | null
+  until: YearMonth | null
+}
 
 export interface Schedule {
   version: 1
@@ -8,6 +17,7 @@ export interface Schedule {
   weekStartsOn: 1 | 0 // 1 = Monday (default), 0 = Sunday
   phases: Phase[] // ordered as the user ordered them
   milestones: Milestone[]
+  calendar: CalendarSettings
   updatedAt: string // ISO timestamp
 }
 

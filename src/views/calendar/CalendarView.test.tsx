@@ -119,4 +119,80 @@ describe('CalendarView', () => {
       container.querySelector('[data-date="2026-09-03"] [data-milestone-id="m1"]'),
     ).not.toBeNull()
   })
+
+  describe('months per row', () => {
+    const withCols = (sch: typeof s, n: 1 | 2 | 3 | 4 | 5 | 6) => ({
+      ...sch,
+      calendar: { ...sch.calendar, monthsPerRow: n },
+    })
+    const cardTransforms = (c: HTMLElement) =>
+      [...c.querySelectorAll('[data-month-card]')].map((n) => n.getAttribute('transform') ?? '')
+    const vbHeight = (c: HTMLElement) =>
+      Number(c.querySelector('svg')?.getAttribute('viewBox')?.split(' ')[3])
+    const six = {
+      ...s,
+      phases: [
+        { id: 'a', name: 'A', start: '2026-09-02', end: '2027-02-20', color: '#1B6B93', tasks: [] },
+      ],
+      milestones: [],
+    }
+    const cardW = (cols: number) => (1123 - 2 * 24 - (cols - 1) * 16) / cols
+
+    it('3 per row uses 3 x positions and scales each card', () => {
+      const { container } = render(<CalendarView locale="pt-BR" schedule={withCols(six, 3)} />)
+      const ts = cardTransforms(container)
+      expect(ts.length).toBeGreaterThanOrEqual(6)
+      const xs = new Set(ts.map((t) => t.match(/translate\(([\d.]+) /)?.[1]))
+      expect(xs.size).toBe(3)
+      const k = cardW(3) / cardW(4)
+      for (const t of ts) {
+        expect(Number(t.match(/scale\(([\d.]+)\)/)?.[1])).toBeCloseTo(k, 3)
+      }
+    })
+
+    it('4 per row has no scale', () => {
+      const { container } = render(<CalendarView locale="pt-BR" schedule={withCols(six, 4)} />)
+      const ts = cardTransforms(container)
+      expect(ts.length).toBeGreaterThan(0)
+      for (const t of ts) expect(t).not.toContain('scale(')
+    })
+
+    it('2 per row is taller than 4; 6 per row is not', () => {
+      const h = (n: 2 | 4 | 6) =>
+        vbHeight(render(<CalendarView locale="pt-BR" schedule={withCols(s, n)} />).container)
+      expect(h(2)).toBeGreaterThan(h(4))
+      expect(h(6)).toBeLessThanOrEqual(h(4))
+    })
+  })
+})
+
+describe('CalendarView highlighter', () => {
+  const base = stressSchedules.overlap
+  const hl = { ...base, calendar: { ...base.calendar, dayStyle: 'highlighter' as const } }
+
+  it('draws translucent bands and no square stripes', () => {
+    const { container } = render(<CalendarView locale="pt-BR" schedule={hl} />)
+    const bands = container.querySelectorAll('[data-band]')
+    expect(bands.length).toBeGreaterThan(0)
+    for (const b of bands) expect(b.getAttribute('fill-opacity')).toBe('0.45')
+    expect(container.querySelectorAll('[data-fill]')).toHaveLength(0)
+  })
+
+  it('gives every day omit-marked hit rects, one per phase', () => {
+    const { container } = render(<CalendarView locale="pt-BR" schedule={hl} />)
+    for (const g of container.querySelectorAll('[data-date]')) {
+      const hits = g.querySelectorAll('[data-hit]')
+      expect(hits.length).toBeGreaterThan(0)
+      for (const h of hits) expect(h.getAttribute('data-export')).toBe('omit')
+    }
+    const ids = [...container.querySelectorAll('[data-date="2026-09-25"] [data-hit]')].map((n) =>
+      n.getAttribute('data-phase-id'),
+    )
+    expect(ids).toEqual([base.phases[0]?.id, base.phases[1]?.id])
+  })
+
+  it('squares mode has no bands or hit rects', () => {
+    const { container } = render(<CalendarView locale="pt-BR" schedule={base} />)
+    expect(container.querySelectorAll('[data-band], [data-hit]')).toHaveLength(0)
+  })
 })

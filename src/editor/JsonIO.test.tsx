@@ -92,3 +92,17 @@ test('a legacy file carrying a locale still opens, and the locale is ignored', a
   expect('locale' in selectActive(appStore.getState())).toBe(false)
   expect(appStore.getState().locale).toBe('en')
 })
+
+test('a file without calendar opens with the default calendar', async () => {
+  const { calendar: _c, ...rest } = selectActive(appStore.getState())
+  render(<JsonIO />)
+  const before = count()
+  await pick(JSON.stringify({ ...rest, title: 'Old calendar-less file' }))
+  await waitFor(() => expect(count()).toBe(before + 1))
+  expect(selectActive(appStore.getState()).calendar).toEqual({
+    dayStyle: 'squares',
+    monthsPerRow: 4,
+    from: null,
+    until: null,
+  })
+})

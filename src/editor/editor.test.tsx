@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, vi } from 'vitest'
 import App from '../App'
@@ -107,4 +107,64 @@ test('the schedules region is named by its heading', () => {
   const region = screen.getByRole('region', { name: 'Schedules' })
   expect(region).toHaveAttribute('aria-labelledby')
   expect(region).not.toHaveAttribute('aria-label')
+})
+
+describe('calendar settings', () => {
+  const cal = () => active().calendar
+
+  test('has a Calendar group with the labelled selects', () => {
+    render(<App />)
+    const group = screen.getByRole('group', { name: 'Calendar' })
+    for (const name of [
+      'Day style',
+      'Months per row',
+      'Show from',
+      'Show from, Year',
+      'Show until',
+      'Show until, Year',
+    ]) {
+      expect(within(group).getByLabelText(name)).toBeInstanceOf(HTMLSelectElement)
+    }
+  })
+
+  test('day style and months per row update the store', () => {
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Day style'), { target: { value: 'highlighter' } })
+    expect(cal().dayStyle).toBe('highlighter')
+    fireEvent.change(screen.getByLabelText('Months per row'), { target: { value: '3' } })
+    expect(cal().monthsPerRow).toBe(3)
+  })
+
+  test('Show from: a month with no year uses the first year; Automatic clears it', () => {
+    render(<App />)
+    const year = screen.getByLabelText('Show from, Year')
+    expect(year).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Show from'), { target: { value: '1' } })
+    expect(cal().from).toBe('2026-01')
+    expect(year).toBeEnabled()
+    fireEvent.change(year, { target: { value: '2025' } })
+    expect(cal().from).toBe('2025-01')
+    fireEvent.change(screen.getByLabelText('Show from'), { target: { value: '' } })
+    expect(cal().from).toBeNull()
+    expect(year).toBeDisabled()
+  })
+
+  test('year window is first-5 to last+5', () => {
+    render(<App />)
+    const opts = [
+      ...screen
+        .getByLabelText('Show until, Year')
+        .querySelectorAll<HTMLOptionElement>('option[value]:not([value=""])'),
+    ].map((o) => Number(o.value))
+    expect(opts[0]).toBe(2021)
+    expect(opts[opts.length - 1]).toBe(2031)
+  })
+
+  test('a reversed range shows a note', () => {
+    render(<App />)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(document.querySelector('[aria-live="polite"] ')).not.toBeNull()
+    act(() => appStore.getState().updateCalendar({ from: '2027-05', until: '2026-02' }))
+    expect(screen.getByRole('note')).toHaveTextContent('both still only add months')
+  })
 })

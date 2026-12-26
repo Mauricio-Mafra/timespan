@@ -74,3 +74,15 @@ test('views render month names in the app language and follow changes', () => {
   act(() => appStore.getState().setLocale('fr'))
   expect(svg()).toHaveTextContent('Septembre 2026')
 })
+
+test('a range on a schedule with no dates shows an empty calendar, but not a Gantt', async () => {
+  clearAll()
+  act(() => appStore.getState().updateCalendar({ from: '2027-01', until: '2027-06' }))
+  render(<PreviewPane />)
+  expect(document.querySelectorAll('[data-month-header]')).toHaveLength(6)
+  expect(screen.getByRole('button', { name: /png/i })).toBeEnabled()
+  await userEvent.click(screen.getByRole('tab', { name: 'Gantt' }))
+  expect(screen.queryByTestId('gantt-svg')).not.toBeInTheDocument()
+  expect(screen.getByText('Add a phase to see the preview')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /png/i })).toBeDisabled()
+})
