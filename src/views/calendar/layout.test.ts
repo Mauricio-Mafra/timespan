@@ -180,7 +180,7 @@ describe('computeCalendar show from/until range', () => {
   const keys = (s: ReturnType<typeof mk>, opts = {}) =>
     computeCalendar(s, 'en', opts).months.map((m) => `${m.year}-${m.month0 + 1}`)
 
-  it('exports RANGE_MAX_EXTRA', () => expect(RANGE_MAX_EXTRA).toBe(60))
+  it('exports RANGE_MAX_EXTRA', () => expect(RANGE_MAX_EXTRA).toBe(72))
 
   it('year view shows Jan..Dec', () => {
     const k = keys(mk('2026-01', '2026-12'))
@@ -200,9 +200,18 @@ describe('computeCalendar show from/until range', () => {
     expect(k[11]).toBe('2026-12')
   })
 
-  it('clamps to 60 months either side', () => {
-    expect(keys(mk('1900-01', null))[0]).toBe('2021-10')
-    expect(keys(mk(null, '2199-12')).at(-1)).toBe('2031-12')
+  it('clamps to 72 months either side', () => {
+    expect(keys(mk('1900-01', null))[0]).toBe('2020-10')
+    expect(keys(mk(null, '2199-12')).at(-1)).toBe('2032-12')
+  })
+
+  it('with the sample, from 2021-01 starts at January 2021', () => {
+    const s = { ...base, calendar: { ...DEFAULT_CALENDAR, from: '2021-01' } }
+    expect(computeCalendar(s, 'en').months[0]).toMatchObject({ year: 2021, month0: 0 })
+  })
+
+  it('caps a range-only schedule at MAX_SPAN_MONTHS', () => {
+    expect(keys(mk('1900-01', '2199-12', []))).toHaveLength(121)
   })
 
   it('with no dates shows the range alone', () => {

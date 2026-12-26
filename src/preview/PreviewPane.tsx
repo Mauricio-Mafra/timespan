@@ -18,7 +18,8 @@ export default function PreviewPane() {
   const schedule = useMemo(() => renderableSchedule(active), [active])
   const hasItems = schedule.phases.length > 0 || schedule.milestones.length > 0
   const tooLong = hasItems && exceedsMaxSpan(schedule)
-  const empty = !hasItems || tooLong
+  const hasRange = active.calendar.from !== null || active.calendar.until !== null
+  const empty = view === 'calendar' ? (!hasItems && !hasRange) || tooLong : !hasItems || tooLong
 
   const tabId = (v: View) => `${id}-tab-${v}`
   const panelId = `${id}-panel`

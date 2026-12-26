@@ -189,11 +189,13 @@ export default function ScheduleSettings() {
           years={years}
           onChange={(until) => updateCalendar({ until })}
         />
-        {reversed && (
-          <p role="note" className="hint">
-            {t(locale, 'settings.rangeReversed')}
-          </p>
-        )}
+        <div aria-live="polite">
+          {reversed && (
+            <p role="note" className="hint">
+              {t(locale, 'settings.rangeReversed')}
+            </p>
+          )}
+        </div>
       </fieldset>
     </fieldset>
   )

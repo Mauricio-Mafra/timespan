@@ -163,6 +163,7 @@ describe('calendar settings', () => {
   test('a reversed range shows a note', () => {
     render(<App />)
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    expect(document.querySelector('[aria-live="polite"] ')).not.toBeNull()
     act(() => appStore.getState().updateCalendar({ from: '2027-05', until: '2026-02' }))
     expect(screen.getByRole('note')).toHaveTextContent('both still only add months')
   })

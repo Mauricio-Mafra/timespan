@@ -1,6 +1,7 @@
 import { formatDay, formatRange, monthLabel, weekdayLabels } from '../../i18n/i18n'
 import { eachDay, parseDay, toISODay } from '../../model/dates'
 import type { ISODate, Locale, Schedule } from '../../model/types'
+import { MAX_SPAN_MONTHS } from '../../model/validate'
 
 export interface CalendarDay {
   date: ISODate
@@ -28,7 +29,7 @@ export interface CalendarLayout {
   legend: LegendEntry[]
 }
 
-export const RANGE_MAX_EXTRA = 60
+export const RANGE_MAX_EXTRA = 72
 
 /** 'YYYY-MM' -> month key (y*12+m0), or null when unset/invalid. */
 function ymKey(ym: string | null): number | null {
@@ -66,7 +67,7 @@ export function computeCalendar(
   if (dates.length === 0) {
     if (rangeLo === null || rangeHi === null) return { weekdays, months: [], legend: [] }
     lo = rangeLo
-    hi = rangeHi
+    hi = Math.min(rangeHi, rangeLo + MAX_SPAN_MONTHS)
     firstYear = Math.floor(lo / 12)
   } else {
     const sorted = [...dates].sort() // ISO strings sort chronologically
