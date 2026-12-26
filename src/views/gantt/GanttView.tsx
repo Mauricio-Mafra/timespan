@@ -18,6 +18,7 @@ const MONTH_ROW_H = 28
 const WEEK_ROW_H = 20
 const AXIS_H = MONTH_ROW_H + WEEK_ROW_H
 const WEEK_SIZE = 11
+const WEEK_SIZE_SMALL = 9
 const LANE_LINE_H = 20
 const PAD = 8
 const INDENT = 16
@@ -26,7 +27,6 @@ const MILESTONE_SIZE = 11
 const TASK_INK = '#4A5A70'
 const WEEK_STRIPE = '#F1F5FA'
 const WEEK_ROW_BG = '#E4EBF5'
-const HEAD_MONTH_SEP = '#FFFFFF55'
 const HEAD_WEEK_SEP = '#C9D5E6'
 const HEAD_WEEK_SEP_MONTH = '#9FB3CF'
 const LANE_BG = '#F4F7FB'
@@ -74,6 +74,11 @@ export default function GanttView({
 
   const projectWeeks = schedule.gantt.weekLabels === 'project'
   const weekPrefix = t(locale, 'gantt.weekPrefix')
+  // one size for every label: the widest label must fit the (equal) week width
+  const widest = projectWeeks ? String(g.weeks.length) : `${weekPrefix}5`
+  const weekW = g.weeks[0]?.width ?? 0
+  const weekLabelSize =
+    [WEEK_SIZE, WEEK_SIZE_SMALL].find((sz) => estimateWidth(widest, sz, true) + 4 <= weekW) ?? null
   const bottom = g.height
   const hoverBar = drag.hoverRowId ? g.rows.find((r) => r.id === drag.hoverRowId) : undefined
   const ghost = drag.dragging && drag.proposal ? ghostOf(drag.target, drag.proposal) : null
@@ -154,7 +159,7 @@ export default function GanttView({
             y={MONTH_ROW_H + WEEK_ROW_H / 2 + 4}
             fontFamily={FONT}
             fontSize={WEEK_SIZE}
-            fontWeight={600}
+            fontWeight={700}
             fill={NAVY}
           >
             {truncateToWidth(t(locale, 'gantt.week'), LABEL_W - 2 * PAD, WEEK_SIZE, true)}
@@ -196,27 +201,36 @@ export default function GanttView({
             />
           ),
         )}
+        <line
+          x1={LABEL_W}
+          x2={LABEL_W}
+          y1={MONTH_ROW_H}
+          y2={AXIS_H}
+          stroke={HEAD_WEEK_SEP_MONTH}
+          strokeWidth={1}
+        />
         {g.months.map((m, i) => (
           <g key={`month-${m.x}`}>
             {i > 0 && (
-              <line
-                x1={m.x}
-                x2={m.x}
-                y1={0}
-                y2={MONTH_ROW_H}
-                stroke={HEAD_MONTH_SEP}
-                strokeWidth={1}
-              />
-            )}
-            {i > 0 && (
-              <line
-                x1={m.x}
-                x2={m.x}
-                y1={MONTH_ROW_H}
-                y2={AXIS_H}
-                stroke={HEAD_WEEK_SEP_MONTH}
-                strokeWidth={1}
-              />
+              <>
+                <line
+                  x1={m.x}
+                  x2={m.x}
+                  y1={0}
+                  y2={MONTH_ROW_H}
+                  stroke="#FFFFFF"
+                  strokeOpacity={0.33}
+                  strokeWidth={1}
+                />
+                <line
+                  x1={m.x}
+                  x2={m.x}
+                  y1={MONTH_ROW_H}
+                  y2={AXIS_H}
+                  stroke={HEAD_WEEK_SEP_MONTH}
+                  strokeWidth={1}
+                />
+              </>
             )}
             <text
               data-month-label=""
@@ -232,10 +246,8 @@ export default function GanttView({
             </text>
           </g>
         ))}
-        {g.weeks.map((w) => {
-          const label = projectWeeks ? `${w.index}` : `${weekPrefix}${w.inMonth}`
-          if (estimateWidth(label, WEEK_SIZE, true) + 4 > w.width) return null
-          return (
+        {weekLabelSize !== null &&
+          g.weeks.map((w) => (
             <text
               key={`wlabel-${w.start}`}
               data-week-label=""
@@ -243,14 +255,13 @@ export default function GanttView({
               y={MONTH_ROW_H + WEEK_ROW_H / 2 + 4}
               textAnchor="middle"
               fontFamily={FONT}
-              fontSize={WEEK_SIZE}
-              fontWeight={600}
+              fontSize={weekLabelSize}
+              fontWeight={700}
               fill={NAVY}
             >
-              {label}
+              {projectWeeks ? `${w.index}` : `${weekPrefix}${w.inMonth}`}
             </text>
-          )
-        })}
+          ))}
         {g.rows.map((r, i) => {
           const isPhase = r.kind === 'phase'
           const lx = isPhase ? PAD : PAD + INDENT
