@@ -165,3 +165,34 @@ describe('CalendarView', () => {
     })
   })
 })
+
+describe('CalendarView highlighter', () => {
+  const base = stressSchedules.overlap
+  const hl = { ...base, calendar: { ...base.calendar, dayStyle: 'highlighter' as const } }
+
+  it('draws translucent bands and no square stripes', () => {
+    const { container } = render(<CalendarView locale="pt-BR" schedule={hl} />)
+    const bands = container.querySelectorAll('[data-band]')
+    expect(bands.length).toBeGreaterThan(0)
+    for (const b of bands) expect(b.getAttribute('fill-opacity')).toBe('0.45')
+    expect(container.querySelectorAll('[data-fill]')).toHaveLength(0)
+  })
+
+  it('gives every day omit-marked hit rects, one per phase', () => {
+    const { container } = render(<CalendarView locale="pt-BR" schedule={hl} />)
+    for (const g of container.querySelectorAll('[data-date]')) {
+      const hits = g.querySelectorAll('[data-hit]')
+      expect(hits.length).toBeGreaterThan(0)
+      for (const h of hits) expect(h.getAttribute('data-export')).toBe('omit')
+    }
+    const ids = [...container.querySelectorAll('[data-date="2026-09-25"] [data-hit]')].map((n) =>
+      n.getAttribute('data-phase-id'),
+    )
+    expect(ids).toEqual([base.phases[0]?.id, base.phases[1]?.id])
+  })
+
+  it('squares mode has no bands or hit rects', () => {
+    const { container } = render(<CalendarView locale="pt-BR" schedule={base} />)
+    expect(container.querySelectorAll('[data-band], [data-hit]')).toHaveLength(0)
+  })
+})

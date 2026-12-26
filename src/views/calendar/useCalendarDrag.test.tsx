@@ -2,6 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schedule } from '../../model/types'
+import { DEFAULT_CALENDAR } from '../../model/validate'
 import { appStore, freshData, selectActive, selectLocale, useStore } from '../../store/store'
 import CalendarView from './CalendarView'
 
@@ -50,7 +51,7 @@ function up(date: string | null) {
   fireEvent.pointerUp(svg, mouse)
 }
 const phases = () => selectActive(appStore.getState()).phases
-const omit = () => container.querySelectorAll('[data-export="omit"]').length
+const omit = () => container.querySelectorAll('[data-export="omit"]:not([data-hit])').length
 const months = () => container.querySelectorAll('[data-month-header]').length
 const arrows = () =>
   [...container.querySelectorAll('[data-resize-arrow]')].map((g) => {
@@ -345,5 +346,31 @@ describe('calendar drag', () => {
       expect(cards[0]).not.toBeNull()
       expect(found.map((a) => a.closest('[data-month-card]'))).toEqual(cards)
     })
+  })
+})
+
+describe('calendar drag in highlighter mode', () => {
+  beforeEach(() => {
+    const id = appStore.getState().activeId
+    const s = selectActive(appStore.getState())
+    appStore.setState({
+      schedules: { [id]: { ...s, calendar: { ...DEFAULT_CALENDAR, dayStyle: 'highlighter' } } },
+    })
+  })
+
+  it('moves a phase by its hit rect', () => {
+    const hit = tile('2026-11-04').querySelector('[data-hit][data-phase-id="a"]') as Element
+    expect(hit).not.toBeNull()
+    down(hit)
+    moveTo('2026-11-05')
+    up('2026-11-05')
+    expect([phases()[0]?.start, phases()[0]?.end]).toEqual(['2026-11-04', '2026-11-07'])
+  })
+
+  it('hovering a phase shows the arrows', () => {
+    const hit = tile('2026-11-03').querySelector('[data-hit][data-phase-id="a"]') as Element
+    fireEvent.pointerMove(hit, { ...mouse, buttons: 0 })
+    expect(arrows().length).toBeGreaterThan(0)
+    expect(omit()).toBeGreaterThan(0)
   })
 })

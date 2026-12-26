@@ -5,6 +5,7 @@ import type { Locale, Schedule } from '../../model/types'
 import { Diamond } from '../shared/Diamond'
 import { ResizeArrow } from '../shared/ResizeArrow'
 import { BORDER, FONT, INK, MARGIN, MUTED, NAVY, TITLE_BAND, W } from '../shared/theme'
+import { weekSegments } from './highlighter'
 import { type CalendarDay, computeCalendar, type LegendEntry } from './layout'
 import {
   LEGEND_LABEL_SIZE,
@@ -34,6 +35,21 @@ const PITCH_Y = TILE_H + GAP
 const MILESTONE_SHIFT = 4
 const MILESTONE_DROP = 3
 const MILESTONE_R = 6
+const BAND_OPACITY = 0.45
+
+// A rectangle whose left and/or right ends are fully rounded (radius = h / 2).
+function bandPath(x0: number, x1: number, y: number, h: number, rl: boolean, rr: boolean): string {
+  const r = h / 2
+  const l = rl ? r : 0
+  const rt = rr ? r : 0
+  return (
+    `M${x0 + l} ${y}H${x1 - rt}` +
+    (rr ? `A${r} ${r} 0 0 1 ${x1 - rt} ${y + h}` : `V${y + h}`) +
+    `H${x0 + l}` +
+    (rl ? `A${r} ${r} 0 0 1 ${x0 + l} ${y}` : `V${y}`) +
+    'Z'
+  )
+}
 
 function Tile({
   day,
@@ -41,12 +57,14 @@ function Tile({
   y,
   uid,
   highlight,
+  highlighter,
 }: {
   day: CalendarDay
   x: number
   y: number
   uid: string
   highlight: boolean
+  highlighter: boolean
 }) {
   const colors = day.phaseColors
   const clipId = `${uid}-${day.date}`
@@ -54,6 +72,65 @@ function Tile({
   const numColor = colors.some((c) => textColorFor(c) === '#FFFFFF') ? '#FFFFFF' : INK
   const halo = numColor === '#FFFFFF' ? '#1A1A1A' : '#FFFFFF'
   const bandH = TILE_H / Math.max(colors.length, 1)
+  const shifted = day.milestones.length > 0
+  if (highlighter) {
+    const ids = day.phaseIds.length > 0 ? day.phaseIds : [undefined]
+    const laneH = TILE_H / ids.length
+    return (
+      <g data-date={day.date}>
+        <text
+          x={x + TILE_W / 2 - (shifted ? MILESTONE_SHIFT : 0)}
+          y={y + TILE_H / 2 + 4.5 + (shifted ? MILESTONE_DROP : 0)}
+          textAnchor="middle"
+          pointerEvents="none"
+          fontFamily={FONT}
+          fontSize={13}
+          fontWeight={first ? 700 : 400}
+          fill={INK}
+        >
+          {day.day}
+        </text>
+        {ids.map((id, i) => (
+          <rect
+            key={id ?? 'none'}
+            data-hit=""
+            data-export="omit"
+            data-phase-id={id}
+            x={x}
+            y={y + i * laneH}
+            width={TILE_W}
+            height={laneH}
+            fill="transparent"
+          />
+        ))}
+        {shifted && (
+          <g data-milestone-id={day.milestoneIds[0]}>
+            <Diamond
+              cx={x + TILE_W - MILESTONE_R - 1}
+              cy={y + MILESTONE_R + 1}
+              r={MILESTONE_R}
+              fill="#FFFFFF"
+              stroke={NAVY}
+            />
+          </g>
+        )}
+        {highlight && (
+          <rect
+            data-export="omit"
+            x={x}
+            y={y}
+            width={TILE_W}
+            height={TILE_H}
+            rx={6}
+            fill="none"
+            stroke={NAVY}
+            strokeWidth={2}
+            pointerEvents="none"
+          />
+        )}
+      </g>
+    )
+  }
   return (
     <g data-date={day.date}>
       {first ? (
@@ -207,6 +284,8 @@ export default function CalendarView({
     locale,
     drag.dragging ? { extraMonths: 1, reach: drag.reach } : {},
   )
+  const highlighter = schedule.calendar.dayStyle === 'highlighter'
+  const edges = new Map(schedule.phases.map((p) => [p.id, { start: p.start, end: p.end }]))
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
 
@@ -306,6 +385,30 @@ export default function CalendarView({
               {wd}
             </text>
           ))}
+          {highlighter &&
+            m.weeks.map((week, wi) => {
+              const rowY = HEADER_H + WEEKDAY_H + wi * PITCH_Y
+              return weekSegments(week, edges).map((sg) => {
+                const h = TILE_H / 2 / sg.lanes
+                return (
+                  <path
+                    // biome-ignore lint/suspicious/noArrayIndexKey: week rows are positional
+                    key={`band-${wi}-${sg.phaseId}-${sg.from}`}
+                    data-band={sg.phaseId}
+                    d={bandPath(
+                      PAD + sg.from * PITCH_X,
+                      PAD + sg.to * PITCH_X + TILE_W,
+                      rowY + TILE_H / 4 + sg.lane * h,
+                      h,
+                      sg.roundStart,
+                      sg.roundEnd,
+                    )}
+                    fill={sg.color}
+                    fillOpacity={BAND_OPACITY}
+                  />
+                )
+              })
+            })}
           {m.weeks.map((week, wi) =>
             week.map((d, di) =>
               d ? (
@@ -316,6 +419,7 @@ export default function CalendarView({
                   y={HEADER_H + WEEKDAY_H + wi * PITCH_Y}
                   uid={uid}
                   highlight={drag.highlight.has(d.date)}
+                  highlighter={highlighter}
                 />
               ) : null,
             ),
