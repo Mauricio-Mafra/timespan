@@ -45,7 +45,7 @@ export function computeCalendar(
   // extraMonths: empty months appended after the last month shown.
   opts: { extraMonths?: number; reach?: ISODate } = {},
 ): CalendarLayout {
-  const weekdays = weekdayLabels(locale, s.weekStartsOn)
+  const weekdays = weekdayLabels(locale)
   const dates: ISODate[] = []
   for (const p of s.phases) {
     dates.push(p.start, p.end)
@@ -114,7 +114,7 @@ export function computeCalendar(
   let y = Math.floor(lo / 12)
   let mo = lo % 12
   while (y * 12 + mo <= hi) {
-    const lead = (new Date(y, mo, 1).getDay() - s.weekStartsOn + 7) % 7
+    const lead = new Date(y, mo, 1).getDay() // weeks start on Sunday
     const count = new Date(y, mo + 1, 0).getDate()
     const slots: (CalendarDay | null)[] = Array.from({ length: lead }, () => null)
     for (let day = 1; day <= count; day++) {

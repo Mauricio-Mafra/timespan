@@ -123,7 +123,7 @@ export function computeGantt(
         label: shortMonthYear(cursor.getFullYear(), cursor.getMonth(), locale),
         major: true,
       })
-    } else if (cursor.getDay() === s.weekStartsOn) {
+    } else if (cursor.getDay() === 0) {
       ticks.push({ x, label: '', major: false })
     }
     cursor.setDate(cursor.getDate() + 1)
