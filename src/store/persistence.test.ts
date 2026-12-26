@@ -62,6 +62,30 @@ describe('loadData', () => {
     st.setItem(STORAGE_KEY, JSON.stringify(d))
     expect(loadData(st)).toEqual(d)
   })
+  it('keeps fields an older tab dropped from the current state, by schedule id', () => {
+    const cur = data()
+    const id = cur.activeId
+    const calendar = { dayStyle: 'highlighter', monthsPerRow: 2, from: '2026-01', until: null }
+    cur.schedules[id] = { ...cur.schedules[id], calendar } as AppData['schedules'][string]
+    // An older build saved: no calendar on the schedule, and a newer title.
+    const raw = JSON.parse(JSON.stringify(cur))
+    delete raw.schedules[id].calendar
+    raw.schedules[id].title = 'From old tab'
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(raw))
+    const loaded = loadData(st, cur)
+    expect(loaded?.schedules[id]?.calendar).toEqual(calendar)
+    expect(loaded?.schedules[id]?.title).toBe('From old tab')
+  })
+  it('uses defaults for a missing field when the current state lacks that schedule', () => {
+    const d = data()
+    const raw = JSON.parse(JSON.stringify(d))
+    delete raw.schedules[d.activeId].calendar
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(raw))
+    const other = { ...d, schedules: {} }
+    expect(loadData(st, other)?.schedules[d.activeId]?.calendar.monthsPerRow).toBe(4)
+  })
   it('loads stored schedules lacking calendar with the defaults', () => {
     const d = data()
     const raw = JSON.parse(JSON.stringify(d))
