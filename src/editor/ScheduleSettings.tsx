@@ -86,6 +86,8 @@ export default function ScheduleSettings() {
   const updateSettings = useStore((s) => s.updateSettings)
   const calendar = useStore((s) => selectActive(s).calendar)
   const updateCalendar = useStore((s) => s.updateCalendar)
+  const gantt = useStore((s) => selectActive(s).gantt)
+  const updateGantt = useStore((s) => s.updateGantt)
   const schedule = useStore(selectActive)
   const { firstYear, lastYear } = useMemo(() => {
     const r = renderableSchedule(schedule)
@@ -181,6 +183,22 @@ export default function ScheduleSettings() {
               {t(locale, 'settings.rangeReversed')}
             </p>
           )}
+        </div>
+      </fieldset>
+      <fieldset className="settings-group">
+        <legend>{t(locale, 'settings.gantt')}</legend>
+        <div className="field">
+          <label htmlFor={`${id}-weeklabels`}>{t(locale, 'settings.weekLabels')}</label>
+          <select
+            id={`${id}-weeklabels`}
+            value={gantt.weekLabels}
+            onChange={(e) =>
+              updateGantt({ weekLabels: e.target.value === 'project' ? 'project' : 'month' })
+            }
+          >
+            <option value="month">{t(locale, 'settings.weekOfMonth')}</option>
+            <option value="project">{t(locale, 'settings.projectWeek')}</option>
+          </select>
         </div>
       </fieldset>
     </fieldset>

@@ -77,6 +77,19 @@ describe('loadData', () => {
     expect(loaded?.schedules[id]?.calendar).toEqual(calendar)
     expect(loaded?.schedules[id]?.title).toBe('From old tab')
   })
+  it('keeps a non-default gantt setting when the stored schedule lacks gantt', () => {
+    const cur = data()
+    const id = cur.activeId
+    cur.schedules[id] = {
+      ...cur.schedules[id],
+      gantt: { weekLabels: 'project' },
+    } as AppData['schedules'][string]
+    const raw = JSON.parse(JSON.stringify(cur))
+    delete raw.schedules[id].gantt
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(raw))
+    expect(loadData(st, cur)?.schedules[id]?.gantt).toEqual({ weekLabels: 'project' })
+  })
   it('uses defaults for a missing field when the current state lacks that schedule', () => {
     const d = data()
     const raw = JSON.parse(JSON.stringify(d))

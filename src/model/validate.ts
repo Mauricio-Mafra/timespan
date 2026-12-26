@@ -3,6 +3,7 @@ import { PALETTE } from './palette'
 import type {
   CalendarSettings,
   DayStyle,
+  GanttSettings,
   Milestone,
   Phase,
   Schedule,
@@ -149,6 +150,8 @@ export const DEFAULT_CALENDAR: CalendarSettings = {
   until: null,
 }
 
+export const DEFAULT_GANTT: GanttSettings = { weekLabels: 'month' }
+
 export function isYearMonth(v: unknown): v is YearMonth {
   if (typeof v !== 'string') return false
   const m = /^(\d{4})-(\d{2})$/.exec(v)
@@ -172,6 +175,17 @@ export function sanitizeCalendar(v: unknown): CalendarSettings {
         : DEFAULT_CALENDAR.monthsPerRow,
     from: isYearMonth(c.from) ? c.from : null,
     until: isYearMonth(c.until) ? c.until : null,
+  }
+}
+
+/** Field by field: an invalid field falls back to its default; never rejects. */
+export function sanitizeGantt(v: unknown): GanttSettings {
+  const g: Rec = isRec(v) ? v : {}
+  return {
+    weekLabels:
+      g.weekLabels === 'month' || g.weekLabels === 'project'
+        ? g.weekLabels
+        : DEFAULT_GANTT.weekLabels,
   }
 }
 
@@ -203,6 +217,7 @@ export function sanitizeSchedule(v: Schedule): Schedule {
     phases: v.phases.map(pickPhase),
     milestones: v.milestones.map(pickMilestone),
     calendar: sanitizeCalendar((v as { calendar?: unknown }).calendar),
+    gantt: sanitizeGantt((v as { gantt?: unknown }).gantt),
     updatedAt: v.updatedAt,
   }
 }

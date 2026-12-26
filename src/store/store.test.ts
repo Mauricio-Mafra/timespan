@@ -288,3 +288,17 @@ describe('updateCalendar', () => {
     expect(selectActive(store.getState()).calendar.dayStyle).toBe('squares')
   })
 })
+
+describe('updateGantt', () => {
+  it('sets the week label mode on the active schedule', () => {
+    const store = fresh()
+    store.getState().updateGantt({ weekLabels: 'project' })
+    expect(selectActive(store.getState()).gantt.weekLabels).toBe('project')
+  })
+  it('new schedules get the default gantt settings', () => {
+    const store = fresh()
+    store.getState().updateGantt({ weekLabels: 'project' })
+    store.getState().createSchedule()
+    expect(selectActive(store.getState()).gantt).toEqual({ weekLabels: 'month' })
+  })
+})

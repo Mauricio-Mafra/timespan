@@ -4,6 +4,7 @@ import {
   formatDayMonth,
   formatRange,
   monthLabel,
+  shortMonth,
   shortMonthYear,
   t,
   weekdayLabels,
@@ -64,6 +65,14 @@ describe('formatDayMonth / formatRange', () => {
     expect(formatDayMonth('', 'en')).toBe('')
     expect(formatDayMonth('2026-02-30', 'en')).toBe('')
     expect(formatRange('2026-09-14', 'nope', 'en')).toBe('')
+  })
+})
+
+describe('shortMonth', () => {
+  it('is the capitalized month without the year', () => {
+    expect(shortMonth(8, 'en')).toBe('Sep')
+    expect(shortMonth(8, 'pt-BR')).toBe('Set')
+    expect(shortMonthYear(2026, 8, 'en')).toBe('Sep 2026')
   })
 })
 

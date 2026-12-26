@@ -25,6 +25,7 @@ const schedule: Schedule = {
   ],
   milestones: [{ id: 'm', name: 'M', date: '2026-09-15' }],
   calendar: { dayStyle: 'squares', monthsPerRow: 4, from: null, until: null },
+  gantt: { weekLabels: 'month' },
   updatedAt: '2026-09-01T00:00:00.000Z',
 }
 

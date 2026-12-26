@@ -107,6 +107,17 @@ test('the schedules region is named by its heading', () => {
   expect(region).not.toHaveAttribute('aria-label')
 })
 
+describe('gantt settings', () => {
+  test('the Gantt group has a Week labels select that updates the store', () => {
+    render(<App />)
+    const group = screen.getByRole('group', { name: 'Gantt' })
+    const select = within(group).getByLabelText('Week labels') as HTMLSelectElement
+    expect(select.value).toBe('month')
+    fireEvent.change(select, { target: { value: 'project' } })
+    expect(active().gantt.weekLabels).toBe('project')
+  })
+})
+
 describe('calendar settings', () => {
   const cal = () => active().calendar
 

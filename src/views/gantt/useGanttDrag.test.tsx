@@ -9,8 +9,8 @@ import { MARGIN, W } from '../shared/theme'
 import GanttView from './GanttView'
 
 const LABEL_W = 260
-const DAY_W = (W - 2 * MARGIN - LABEL_W) / 30 // the seed spans November: 30 days
-const DAY_W_EXTRA = (W - 2 * MARGIN - LABEL_W) / 61 // with the extra month: Nov + Dec
+const DAY_W = (W - 2 * MARGIN - LABEL_W) / 28 // the seed spans Nov 1-28: four whole weeks
+const DAY_W_EXTRA = (W - 2 * MARGIN - LABEL_W) / 63 // with the extra month: Nov + Dec (Nov 1 - Jan 2)
 
 function seed(): Schedule {
   const s = selectActive(appStore.getState())
@@ -26,7 +26,7 @@ function seed(): Schedule {
         color: '#1B6B93',
         tasks: [{ id: 't', name: 'T', start: '2026-11-04', end: '2026-11-06' }],
       },
-      { id: 'b', name: 'B', start: '2026-11-15', end: '2026-11-30', color: '#2E7D32', tasks: [] },
+      { id: 'b', name: 'B', start: '2026-11-15', end: '2026-11-28', color: '#2E7D32', tasks: [] },
     ],
     milestones: [{ id: 'm', name: 'M', date: '2026-11-20' }],
   }
@@ -237,37 +237,37 @@ describe('gantt drag', () => {
     down(bar('b'), dayX('2026-11-20'))
     expect(months()).toBe(before)
     moveTo(dayX('2026-11-21'))
-    moveTo(dayX('2026-11-29'))
+    moveTo(dayX('2026-11-27'))
     expect(months()).toBe(before)
-    moveTo(dayX('2026-11-30'))
+    moveTo(dayX('2026-11-28'))
     expect(months()).toBe(before + 1)
-    // left of the anchor the 30 days spread over [label column, anchor]: 4.5 new-scale
-    // days left maps to day index 27 (Nov 28), so Phase B moves by +8
-    moveTo(dayX('2026-11-30') - 4.5 * DAY_W_EXTRA)
+    // left of the anchor the 28 days spread over [label column, anchor]: 4.5 new-scale
+    // days left maps to day index 25 (Nov 26), so Phase B moves by +6
+    moveTo(dayX('2026-11-28') - 4.5 * DAY_W_EXTRA)
     expect(months()).toBe(before + 1)
-    expect(ghostLabel()).toBe(formatRange('2026-11-23', '2026-12-08', 'en'))
+    expect(ghostLabel()).toBe(formatRange('2026-11-21', '2026-12-04', 'en'))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(months()).toBe(before)
   })
 
   it('releasing on the last day commits that day, not one on the rescaled axis', () => {
     down(bar('b'), dayX('2026-11-20'))
-    moveTo(dayX('2026-11-30'))
+    moveTo(dayX('2026-11-28'))
     const shown = ghostLabel()
-    moveTo(dayX('2026-11-30') - 1)
-    moveTo(dayX('2026-11-30') - 1)
+    moveTo(dayX('2026-11-28') - 1)
+    moveTo(dayX('2026-11-28') - 1)
     expect(ghostLabel()).toBe(shown)
-    up(dayX('2026-11-30') - 1)
-    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-25', '2026-12-10'])
+    up(dayX('2026-11-28') - 1)
+    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-23', '2026-12-06'])
   })
 
   it('the whole extra month is reachable without leaving the chart', () => {
     down(bar('b'), dayX('2026-11-20'))
-    moveTo(dayX('2026-11-30'))
+    moveTo(dayX('2026-11-28'))
     moveTo(W - MARGIN)
     up(W - MARGIN)
-    // the new last day is Dec 31: +41 days from the pressed day
-    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-12-26', '2027-01-10'])
+    // the new last day is Jan 2: +43 days from the pressed day
+    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-12-28', '2027-01-10'])
   })
 
   it('one release causes exactly one store update', () => {
@@ -302,9 +302,9 @@ describe('gantt drag', () => {
 
   it('releasing at the same x as the last move saves the shown day', () => {
     down(bar('b'), dayX('2026-11-20'))
-    moveTo(dayX('2026-11-30'))
-    up(dayX('2026-11-30'))
-    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-25', '2026-12-10'])
+    moveTo(dayX('2026-11-28'))
+    up(dayX('2026-11-28'))
+    expect([phases()[1]?.start, phases()[1]?.end]).toEqual(['2026-11-23', '2026-12-06'])
   })
 
   it('a stale target shows no ghost and commits nothing', () => {

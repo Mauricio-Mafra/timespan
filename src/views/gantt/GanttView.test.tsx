@@ -4,6 +4,7 @@ import { sampleSchedule, stressSchedules } from '../../model/samples'
 import type { Schedule } from '../../model/types'
 import { estimateWidth } from '../calendar/textMetrics'
 import GanttView from './GanttView'
+import { computeGantt } from './layout'
 
 describe('GanttView', () => {
   const s = sampleSchedule('pt-BR')
@@ -155,6 +156,133 @@ describe('GanttView', () => {
       expect(container.querySelector('path[data-milestone] > title')?.textContent).toBe(
         'Milestone number 0',
       )
+    })
+  })
+
+  describe('header and week stripes', () => {
+    const en = sampleSchedule('en')
+    const withLabels = (weekLabels: 'month' | 'project', base: Schedule = en): Schedule => ({
+      ...base,
+      gantt: { weekLabels },
+    })
+    const texts = (container: HTMLElement, sel: string) =>
+      [...container.querySelectorAll(sel)].map((n) => n.textContent)
+
+    it('shows one label per month', () => {
+      const { container } = render(<GanttView locale="en" schedule={en} />)
+      expect(texts(container, '[data-month-label]')).toEqual([
+        'Sep 2026',
+        'Oct 2026',
+        'Nov 2026',
+        'Dec 2026',
+      ])
+    })
+
+    it('labels weeks W1..Wn per month by default, with no week header', () => {
+      const { container } = render(<GanttView locale="en" schedule={withLabels('month')} />)
+      expect(texts(container, '[data-week-label]').slice(0, 6)).toEqual([
+        'W1',
+        'W2',
+        'W3',
+        'W4',
+        'W5',
+        'W1',
+      ])
+      expect(container.querySelector('[data-week-header]')).toBeNull()
+    })
+
+    it('labels weeks by project count with a Week header', () => {
+      const { container } = render(<GanttView locale="en" schedule={withLabels('project')} />)
+      const labels = texts(container, '[data-week-label]')
+      expect(labels).toEqual(Array.from({ length: 18 }, (_, i) => String(i + 1)))
+      expect(container.querySelector('[data-week-header]')?.textContent).toBe('Week')
+    })
+
+    it('uses the localized week prefix', () => {
+      const { container } = render(<GanttView locale="pt-BR" schedule={withLabels('month', s)} />)
+      expect(container.querySelector('[data-week-label]')?.textContent).toBe('S1')
+    })
+
+    it('stripes every second week', () => {
+      const { container } = render(<GanttView locale="en" schedule={en} />)
+      expect(container.querySelectorAll('[data-week-stripe]')).toHaveLength(9)
+    })
+
+    const span = (start: string, end: string, weekLabels: 'month' | 'project'): Schedule => ({
+      ...withLabels(weekLabels),
+      phases: [{ id: 'p', name: 'P', start, end, color: '#1B6B93', tasks: [] }],
+      milestones: [],
+    })
+    const weekCount = (sch: Schedule) =>
+      computeGantt(sch, 'en', { width: 1123 - 48, labelWidth: 260, rowHeight: 32, axisHeight: 48 })
+        .weeks.length
+    const sizes = (container: HTMLElement) => [
+      ...new Set(
+        [...container.querySelectorAll('[data-week-label]')].map((n) =>
+          n.getAttribute('font-size'),
+        ),
+      ),
+    ]
+
+    it('draws no week labels at all when even the small size does not fit', () => {
+      const long = span('2026-01-05', '2028-12-20', 'project')
+      const { container } = render(<GanttView locale="en" schedule={long} />)
+      expect(container.querySelectorAll('[data-week-label]')).toHaveLength(0)
+    })
+
+    it('shows all or none of the project week labels, at size 9 for a ~47-week project', () => {
+      const sch = span('2026-01-05', '2026-11-25', 'project')
+      const n = weekCount(sch)
+      const { container } = render(<GanttView locale="en" schedule={sch} />)
+      const labels = texts(container, '[data-week-label]')
+      expect(labels).toHaveLength(n)
+      expect(labels).toEqual(Array.from({ length: n }, (_, i) => String(i + 1)))
+      expect(sizes(container)).toEqual(['9'])
+    })
+
+    it('uses size 11 for the sample project', () => {
+      const { container } = render(<GanttView locale="en" schedule={withLabels('project')} />)
+      expect(sizes(container)).toEqual(['11'])
+    })
+
+    it('shows all month-mode labels at size 9 for a ~43-week project', () => {
+      const sch = span('2026-01-05', '2026-10-28', 'month')
+      const { container } = render(<GanttView locale="en" schedule={sch} />)
+      expect(container.querySelectorAll('[data-week-label]')).toHaveLength(weekCount(sch))
+      expect(sizes(container)).toEqual(['9'])
+    })
+
+    it('drops the week prefix when it does not fit, keeping every label', () => {
+      const sch = span('2026-01-05', '2026-11-25', 'month')
+      const { container } = render(<GanttView locale="en" schedule={sch} />)
+      const labels = texts(container, '[data-week-label]')
+      expect(labels).toHaveLength(weekCount(sch))
+      expect(labels.slice(0, 5)).toEqual(['1', '2', '3', '4', '1'])
+      expect(labels.some((l) => l?.includes('W'))).toBe(false)
+    })
+
+    it('shows the month without the year when the full label does not fit', () => {
+      const sch = span('2026-01-05', '2026-11-25', 'month')
+      const { container } = render(<GanttView locale="en" schedule={sch} />)
+      const months = texts(container, '[data-month-label]')
+      expect(months[0]).toBe('Jan')
+      expect(months.some((m) => m?.includes('…'))).toBe(false)
+    })
+
+    it('never uses font-weight 600 (not registered for the PDF)', () => {
+      const { container } = render(<GanttView locale="en" schedule={withLabels('project')} />)
+      expect(container.querySelectorAll('[font-weight="600"]')).toHaveLength(0)
+    })
+
+    it('divides the label column from the first week in the week row', () => {
+      const { container } = render(<GanttView locale="en" schedule={en} />)
+      const sep = [...container.querySelectorAll('line')].find(
+        (l) =>
+          l.getAttribute('x1') === '260' &&
+          l.getAttribute('y1') === '28' &&
+          l.getAttribute('stroke') === '#9FB3CF',
+      )
+      expect(sep).toBeDefined()
     })
   })
 })
