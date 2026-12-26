@@ -3,6 +3,7 @@ import { t } from '../../i18n/i18n'
 import { textColorFor } from '../../model/palette'
 import type { Locale, Schedule } from '../../model/types'
 import { Diamond } from '../shared/Diamond'
+import { ResizeArrow } from '../shared/ResizeArrow'
 import { BORDER, FONT, INK, MARGIN, MUTED, NAVY, TITLE_BAND, W } from '../shared/theme'
 import { type CalendarDay, computeCalendar, type LegendEntry } from './layout'
 import {
@@ -219,6 +220,22 @@ export default function CalendarView({
     return row.map((m, c) => ({ m, x: MARGIN + c * (CARD_W + GUTTER), y: rowY, h: cardH }))
   })
   const legendY = y
+
+  // where each day's tile sits, to place the resize arrows of the hovered phase
+  const tileAt = new Map<string, { x: number; y: number }>()
+  for (const { m, x, y: cy } of cards)
+    m.weeks.forEach((week, wi) => {
+      week.forEach((d, di) => {
+        if (d)
+          tileAt.set(d.date, {
+            x: x + PAD + di * PITCH_X,
+            y: cy + HEADER_H + WEEKDAY_H + wi * PITCH_Y,
+          })
+      })
+    })
+  const hovered = schedule.phases.find((p) => p.id === drag.hoverPhaseId)
+  const startTile = hovered && tileAt.get(hovered.start)
+  const endTile = hovered && tileAt.get(hovered.end)
   const legendH = legendMetrics(layout.legend, LEGEND_W).height
   const height = Math.ceil(legendH > 0 ? legendY + legendH + MARGIN : y - GUTTER + MARGIN)
 
@@ -305,6 +322,8 @@ export default function CalendarView({
           )}
         </g>
       ))}
+      {startTile && <ResizeArrow cx={startTile.x} cy={startTile.y + TILE_H / 2} dir="start" />}
+      {endTile && <ResizeArrow cx={endTile.x + TILE_W} cy={endTile.y + TILE_H / 2} dir="end" />}
       {layout.legend.length > 0 && <Legend entries={layout.legend} y={legendY} uid={uid} />}
     </svg>
   )
