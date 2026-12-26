@@ -27,9 +27,10 @@ if (storage) {
   // schedule while that schedule still exists; the language is shared.
   window.addEventListener('storage', (e) => {
     if (e.storageArea !== storage || e.key !== STORAGE_KEY || !e.newValue) return
-    const data = loadData(storage)
-    if (!data) return
     const cur = appStore.getState()
+    // Passing cur keeps settings an older version's tab doesn't know about.
+    const data = loadData(storage, cur)
+    if (!data) return
     // Skip when only activeId differs; otherwise two tabs on different schedules would
     // keep rewriting each other's activeId.
     const same = (a: Pick<AppData, 'schedules' | 'order' | 'locale'>) =>

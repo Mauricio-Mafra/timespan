@@ -37,7 +37,20 @@ function repairOrder(order: string[], ids: string[]): string[] {
   return [...kept, ...ids.filter((id) => !kept.includes(id))]
 }
 
-export function loadData(storage: Storage): AppData | null {
+/**
+ * Copies `prev`'s value for every field a stored schedule lacks. A tab running an older
+ * version saves schedules without the fields it doesn't know; without this, applying its
+ * save would reset those fields to their defaults here.
+ */
+function keepMissingFields(stored: Schedule, prev: Schedule | undefined): Schedule {
+  if (!prev) return stored
+  const kept = { ...stored } as Record<string, unknown>
+  for (const [k, v] of Object.entries(prev)) if (!(k in kept)) kept[k] = v
+  return kept as unknown as Schedule
+}
+
+/** Pass `prev` (this tab's state) when applying another tab's save. */
+export function loadData(storage: Storage, prev?: AppData): AppData | null {
   try {
     const raw = storage.getItem(STORAGE_KEY)
     if (raw === null) return null
@@ -49,7 +62,10 @@ export function loadData(storage: Storage): AppData | null {
     return {
       version: 1,
       schedules: Object.fromEntries(
-        Object.entries(v.schedules).map(([id, s]) => [id, sanitizeSchedule(s)]),
+        Object.entries(v.schedules).map(([id, s]) => [
+          id,
+          sanitizeSchedule(keepMissingFields(s, prev?.schedules[id])),
+        ]),
       ),
       order: repairOrder(v.order, Object.keys(v.schedules)),
       activeId: v.activeId,
