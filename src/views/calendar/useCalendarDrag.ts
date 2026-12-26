@@ -40,11 +40,14 @@ function commit(s: Schedule, state: DragState, p: Proposal) {
 export interface CalendarDrag {
   dragging: boolean
   cursor?: string
+  // Phase under the pointer while no drag runs: the view marks its ends as draggable.
+  hoverPhaseId?: string
   highlight: ReadonlySet<ISODate>
   handlers: {
     onPointerDown: (e: PointerEvent<SVGSVGElement>) => void
     onPointerMove: (e: PointerEvent<SVGSVGElement>) => void
     onPointerUp: (e: PointerEvent<SVGSVGElement>) => void
+    onPointerLeave: () => void
     onPointerCancel: () => void
     onLostPointerCapture: () => void
   }
@@ -61,6 +64,7 @@ const CURSORS = {
 
 export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarDrag {
   const [active, setActive] = useState<Active | null>(null)
+  const [hover, setHover] = useState<string | undefined>()
   const ref = useRef<Active | null>(null)
   const scheduleRef = useRef(schedule)
   scheduleRef.current = schedule
@@ -109,7 +113,12 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
     },
     onPointerMove(e) {
       const a = ref.current
-      if (!a || !ok(e)) return
+      if (!ok(e)) return
+      if (!a) {
+        const id = (e.target as Element).closest('[data-phase-id]')?.getAttribute('data-phase-id')
+        setHover(id ?? undefined)
+        return
+      }
       // The button was released outside our reach (e.g. alt-tab): treat as cancel.
       if (e.buttons === 0) return set(null)
       const date = dayAt(e.clientX, e.clientY)
@@ -126,6 +135,9 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
       if (!date && final.mode === 'create') return
       const p = propose(scheduleRef.current, final)
       if (p) commit(scheduleRef.current, final, p)
+    },
+    onPointerLeave() {
+      if (!ref.current) setHover(undefined)
     },
     onPointerCancel() {
       set(null)
@@ -146,6 +158,7 @@ export function useCalendarDrag(schedule: Schedule, enabled: boolean): CalendarD
   return {
     dragging: active?.moved ?? false,
     cursor: active ? CURSORS[active.state.mode] : undefined,
+    hoverPhaseId: active ? undefined : hover,
     highlight,
     handlers,
   }
