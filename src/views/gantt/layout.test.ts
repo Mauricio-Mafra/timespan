@@ -19,6 +19,7 @@ describe('computeGantt', () => {
     expect(l.totalDays).toBe(126)
     const e = computeGantt(sampleSchedule('en'), 'en')
     expect(e.months.map((m) => m.label)).toEqual(['Sep 2026', 'Oct 2026', 'Nov 2026', 'Dec 2026'])
+    expect(e.months.map((m) => m.short)).toEqual(['Sep', 'Oct', 'Nov', 'Dec'])
     const counts = e.weeks.reduce<number[]>((acc, w) => {
       if (w.monthStart) acc.push(0)
       acc[acc.length - 1] = (acc[acc.length - 1] ?? 0) + 1

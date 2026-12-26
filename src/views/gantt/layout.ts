@@ -1,4 +1,4 @@
-import { shortMonthYear } from '../../i18n/i18n'
+import { shortMonth, shortMonthYear } from '../../i18n/i18n'
 import { addDaysISO, daysBetween, parseDay, toISODay } from '../../model/dates'
 import type { ISODate, Locale, Schedule } from '../../model/types'
 
@@ -23,6 +23,7 @@ export interface GanttMonth {
   x: number
   width: number
   label: string
+  short: string // month name without the year
 }
 export interface GanttWeek {
   x: number
@@ -164,7 +165,12 @@ export function computeGantt(
       monthStart,
     })
     if (monthStart) {
-      months.push({ x, width: 7 * dayWidth, label: shortMonthYear(year, month, locale) })
+      months.push({
+        x,
+        width: 7 * dayWidth,
+        label: shortMonthYear(year, month, locale),
+        short: shortMonth(month, locale),
+      })
     } else {
       const m = months[months.length - 1]
       if (m) m.width += 7 * dayWidth

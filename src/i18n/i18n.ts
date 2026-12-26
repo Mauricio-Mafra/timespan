@@ -65,9 +65,13 @@ export function monthLabel(year: number, month0: number, locale: Locale): string
   return capitalize(format(new Date(year, month0, 1), 'LLLL yyyy', { locale: DATE_FNS[locale] }))
 }
 
+export function shortMonth(month0: number, locale: Locale): string {
+  const m = format(new Date(2000, month0, 1), 'LLL', { locale: DATE_FNS[locale] })
+  return capitalize(stripDot(m))
+}
+
 export function shortMonthYear(year: number, month0: number, locale: Locale): string {
-  const m = format(new Date(year, month0, 1), 'LLL', { locale: DATE_FNS[locale] })
-  return `${capitalize(stripDot(m))} ${year}`
+  return `${shortMonth(month0, locale)} ${year}`
 }
 
 // date-fns' pt-BR abbreviation lacks the accent ("sab"), so it is spelled out.

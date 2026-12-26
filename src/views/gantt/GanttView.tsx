@@ -74,11 +74,19 @@ export default function GanttView({
 
   const projectWeeks = schedule.gantt.weekLabels === 'project'
   const weekPrefix = t(locale, 'gantt.weekPrefix')
-  // one size for every label: the widest label must fit the (equal) week width
-  const widest = projectWeeks ? String(g.weeks.length) : `${weekPrefix}5`
+  // one (prefix, size) for every label, widest first: the widest label must fit the (equal) week width
   const weekW = g.weeks[0]?.width ?? 0
-  const weekLabelSize =
-    [WEEK_SIZE, WEEK_SIZE_SMALL].find((sz) => estimateWidth(widest, sz, true) + 4 <= weekW) ?? null
+  const fits = (text: string, sz: number) => estimateWidth(text, sz, true) + 4 <= weekW
+  const weekChoice: { prefix: string; size: number } | null = projectWeeks
+    ? ([WEEK_SIZE, WEEK_SIZE_SMALL]
+        .filter((sz) => fits(String(g.weeks.length), sz))
+        .map((size) => ({ prefix: '', size }))[0] ?? null)
+    : ([
+        { prefix: weekPrefix, size: WEEK_SIZE },
+        { prefix: weekPrefix, size: WEEK_SIZE_SMALL },
+        { prefix: '', size: WEEK_SIZE },
+        { prefix: '', size: WEEK_SIZE_SMALL },
+      ].find((c) => fits(`${c.prefix}5`, c.size)) ?? null)
   const bottom = g.height
   const hoverBar = drag.hoverRowId ? g.rows.find((r) => r.id === drag.hoverRowId) : undefined
   const ghost = drag.dragging && drag.proposal ? ghostOf(drag.target, drag.proposal) : null
@@ -242,11 +250,16 @@ export default function GanttView({
               fontWeight={700}
               fill="#FFFFFF"
             >
-              {truncateToWidth(m.label, m.width - 8, MONTH_SIZE, true)}
+              {truncateToWidth(
+                estimateWidth(m.label, MONTH_SIZE, true) + 8 <= m.width ? m.label : m.short,
+                m.width - 8,
+                MONTH_SIZE,
+                true,
+              )}
             </text>
           </g>
         ))}
-        {weekLabelSize !== null &&
+        {weekChoice !== null &&
           g.weeks.map((w) => (
             <text
               key={`wlabel-${w.start}`}
@@ -255,11 +268,11 @@ export default function GanttView({
               y={MONTH_ROW_H + WEEK_ROW_H / 2 + 4}
               textAnchor="middle"
               fontFamily={FONT}
-              fontSize={weekLabelSize}
+              fontSize={weekChoice.size}
               fontWeight={700}
               fill={NAVY}
             >
-              {projectWeeks ? `${w.index}` : `${weekPrefix}${w.inMonth}`}
+              {projectWeeks ? `${w.index}` : `${weekChoice.prefix}${w.inMonth}`}
             </text>
           ))}
         {g.rows.map((r, i) => {

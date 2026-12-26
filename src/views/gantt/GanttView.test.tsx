@@ -252,6 +252,23 @@ describe('GanttView', () => {
       expect(sizes(container)).toEqual(['9'])
     })
 
+    it('drops the week prefix when it does not fit, keeping every label', () => {
+      const sch = span('2026-01-05', '2026-11-25', 'month')
+      const { container } = render(<GanttView locale="en" schedule={sch} />)
+      const labels = texts(container, '[data-week-label]')
+      expect(labels).toHaveLength(weekCount(sch))
+      expect(labels.slice(0, 5)).toEqual(['1', '2', '3', '4', '1'])
+      expect(labels.some((l) => l?.includes('W'))).toBe(false)
+    })
+
+    it('shows the month without the year when the full label does not fit', () => {
+      const sch = span('2026-01-05', '2026-11-25', 'month')
+      const { container } = render(<GanttView locale="en" schedule={sch} />)
+      const months = texts(container, '[data-month-label]')
+      expect(months[0]).toBe('Jan')
+      expect(months.some((m) => m?.includes('…'))).toBe(false)
+    })
+
     it('never uses font-weight 600 (not registered for the PDF)', () => {
       const { container } = render(<GanttView locale="en" schedule={withLabels('project')} />)
       expect(container.querySelectorAll('[font-weight="600"]')).toHaveLength(0)
