@@ -1,4 +1,4 @@
-import { type Ref, useId } from 'react'
+import { Fragment, type Ref, useId } from 'react'
 import { t } from '../../i18n/i18n'
 import { textColorFor } from '../../model/palette'
 import type { Locale, Schedule } from '../../model/types'
@@ -16,8 +16,12 @@ import {
 import { useCalendarDrag } from './useCalendarDrag'
 
 const GUTTER = 16
-const COLS = 4
-const CARD_W = (W - 2 * MARGIN - (COLS - 1) * GUTTER) / COLS
+function cardWidth(cols: number): number {
+  return (W - 2 * MARGIN - (cols - 1) * GUTTER) / cols
+}
+// Cards are drawn in the 4-column base geometry, then scaled to fit the chosen columns.
+const BASE_COLS = 4
+const CARD_W = cardWidth(BASE_COLS)
 const HEADER_H = 36
 const WEEKDAY_H = 28
 const PAD = 8
@@ -206,9 +210,11 @@ export default function CalendarView({
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
 
+  const cols = schedule.calendar.monthsPerRow
+  const k = cardWidth(cols) / CARD_W
   const cardRows: (typeof layout.months)[] = []
-  for (let i = 0; i < layout.months.length; i += COLS) {
-    cardRows.push(layout.months.slice(i, i + COLS))
+  for (let i = 0; i < layout.months.length; i += cols) {
+    cardRows.push(layout.months.slice(i, i + cols))
   }
 
   let y = top
@@ -216,26 +222,16 @@ export default function CalendarView({
     const maxWeeks = Math.max(...row.map((m) => m.weeks.length))
     const cardH = HEADER_H + WEEKDAY_H + maxWeeks * PITCH_Y + PAD
     const rowY = y
-    y += cardH + GUTTER
-    return row.map((m, c) => ({ m, x: MARGIN + c * (CARD_W + GUTTER), y: rowY, h: cardH }))
+    y += cardH * k + GUTTER
+    return row.map((m, c) => ({
+      m,
+      x: MARGIN + c * (cardWidth(cols) + GUTTER),
+      y: rowY,
+      h: cardH,
+    }))
   })
   const legendY = y
-
-  // where each day's tile sits, to place the resize arrows of the hovered phase
-  const tileAt = new Map<string, { x: number; y: number }>()
-  for (const { m, x, y: cy } of cards)
-    m.weeks.forEach((week, wi) => {
-      week.forEach((d, di) => {
-        if (d)
-          tileAt.set(d.date, {
-            x: x + PAD + di * PITCH_X,
-            y: cy + HEADER_H + WEEKDAY_H + wi * PITCH_Y,
-          })
-      })
-    })
   const hovered = schedule.phases.find((p) => p.id === drag.hoverPhaseId)
-  const startTile = hovered && tileAt.get(hovered.start)
-  const endTile = hovered && tileAt.get(hovered.end)
   const legendH = legendMetrics(layout.legend, LEGEND_W).height
   const height = Math.ceil(legendH > 0 ? legendY + legendH + MARGIN : y - GUTTER + MARGIN)
 
@@ -265,10 +261,14 @@ export default function CalendarView({
         </text>
       )}
       {cards.map(({ m, x, y: cy, h }) => (
-        <g key={`${m.year}-${m.month0}`}>
+        <g
+          key={`${m.year}-${m.month0}`}
+          data-month-card=""
+          transform={`translate(${x} ${cy})${k === 1 ? '' : ` scale(${k})`}`}
+        >
           <rect
-            x={x + 0.5}
-            y={cy + 0.5}
+            x={0.5}
+            y={0.5}
             width={CARD_W - 1}
             height={h - 1}
             rx={8}
@@ -276,13 +276,13 @@ export default function CalendarView({
             stroke={BORDER}
           />
           <path
-            d={`M${x} ${cy + HEADER_H}V${cy + 8}A8 8 0 0 1 ${x + 8} ${cy}H${x + CARD_W - 8}A8 8 0 0 1 ${x + CARD_W} ${cy + 8}V${cy + HEADER_H}Z`}
+            d={`M0 ${HEADER_H}V8A8 8 0 0 1 8 0H${CARD_W - 8}A8 8 0 0 1 ${CARD_W} 8V${HEADER_H}Z`}
             fill={NAVY}
           />
           <text
             data-month-header=""
-            x={x + CARD_W / 2}
-            y={cy + HEADER_H / 2 + 6}
+            x={CARD_W / 2}
+            y={HEADER_H / 2 + 6}
             textAnchor="middle"
             fontFamily={FONT}
             fontSize={17}
@@ -295,8 +295,8 @@ export default function CalendarView({
             <text
               // biome-ignore lint/suspicious/noArrayIndexKey: weekday labels may repeat; position is the identity
               key={`${i}-${wd}`}
-              x={x + PAD + i * PITCH_X + TILE_W / 2}
-              y={cy + HEADER_H + 19}
+              x={PAD + i * PITCH_X + TILE_W / 2}
+              y={HEADER_H + 19}
               textAnchor="middle"
               fontFamily={FONT}
               fontSize={12}
@@ -312,18 +312,34 @@ export default function CalendarView({
                 <Tile
                   key={d.date}
                   day={d}
-                  x={x + PAD + di * PITCH_X}
-                  y={cy + HEADER_H + WEEKDAY_H + wi * PITCH_Y}
+                  x={PAD + di * PITCH_X}
+                  y={HEADER_H + WEEKDAY_H + wi * PITCH_Y}
                   uid={uid}
                   highlight={drag.highlight.has(d.date)}
                 />
               ) : null,
             ),
           )}
+          {hovered &&
+            m.weeks.map((week, wi) =>
+              week.map((d, di) => {
+                if (!d || (d.date !== hovered.start && d.date !== hovered.end)) return null
+                const tx = PAD + di * PITCH_X
+                const ty = HEADER_H + WEEKDAY_H + wi * PITCH_Y
+                return (
+                  <Fragment key={`arrow-${d.date}`}>
+                    {d.date === hovered.start && (
+                      <ResizeArrow cx={tx} cy={ty + TILE_H / 2} dir="start" />
+                    )}
+                    {d.date === hovered.end && (
+                      <ResizeArrow cx={tx + TILE_W} cy={ty + TILE_H / 2} dir="end" />
+                    )}
+                  </Fragment>
+                )
+              }),
+            )}
         </g>
       ))}
-      {startTile && <ResizeArrow cx={startTile.x} cy={startTile.y + TILE_H / 2} dir="start" />}
-      {endTile && <ResizeArrow cx={endTile.x + TILE_W} cy={endTile.y + TILE_H / 2} dir="end" />}
       {layout.legend.length > 0 && <Legend entries={layout.legend} y={legendY} uid={uid} />}
     </svg>
   )

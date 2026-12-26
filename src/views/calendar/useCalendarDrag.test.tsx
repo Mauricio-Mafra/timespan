@@ -317,4 +317,33 @@ describe('calendar drag', () => {
     expect(r.container.querySelectorAll('[data-export="omit"]')).toHaveLength(0)
     expect(selectActive(appStore.getState())).toEqual(before)
   })
+
+  describe('at 2 months per row', () => {
+    beforeEach(() => {
+      appStore.getState().updateCalendar({ monthsPerRow: 2 })
+    })
+
+    it('still moves a phase by dragging', () => {
+      const stripe = tile('2026-11-17').querySelector('[data-phase-id="p"]') as Element
+      down(stripe)
+      moveTo('2026-11-19')
+      up('2026-11-19')
+      expect(phases().find((p) => p.id === 'p')).toMatchObject({
+        start: '2026-11-18',
+        end: '2026-11-22',
+      })
+    })
+
+    it('puts each resize arrow in the card of its tile', () => {
+      const stripe = (d: string) => tile(d).querySelector('[data-phase-id="p"]') as Element
+      fireEvent.pointerMove(stripe('2026-11-17'), { ...mouse, buttons: 0 })
+      const found = [...container.querySelectorAll('[data-resize-arrow]')]
+      expect(found).toHaveLength(2)
+      const cards = [tile('2026-11-16'), tile('2026-11-20')].map((t) =>
+        t.closest('[data-month-card]'),
+      )
+      expect(cards[0]).not.toBeNull()
+      expect(found.map((a) => a.closest('[data-month-card]'))).toEqual(cards)
+    })
+  })
 })
