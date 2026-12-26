@@ -4,7 +4,16 @@ import { detectLocale, t } from '../i18n/i18n'
 import { addDaysISO, parseDay, todayISO } from '../model/dates'
 import { PALETTE } from '../model/palette'
 import { sampleSchedule } from '../model/samples'
-import type { ISODate, Locale, Milestone, Phase, Schedule, Task } from '../model/types'
+import type {
+  CalendarSettings,
+  ISODate,
+  Locale,
+  Milestone,
+  Phase,
+  Schedule,
+  Task,
+} from '../model/types'
+import { DEFAULT_CALENDAR } from '../model/validate'
 import { type AppData, loadData, safeStorage } from './persistence'
 
 export type { AppData } from './persistence'
@@ -16,6 +25,7 @@ export interface Actions {
   setActive(id: string): void
   setLocale(locale: Locale): void
   updateSettings(patch: Partial<Pick<Schedule, 'title' | 'weekStartsOn'>>): void
+  updateCalendar(patch: Partial<CalendarSettings>): void
   addPhase(range?: { start: ISODate; end: ISODate }): string
   updatePhase(id: string, patch: Partial<Omit<Phase, 'id' | 'tasks'>>): void
   shiftPhase(id: string, days: number): void
@@ -102,6 +112,7 @@ export function createAppStore(initial: AppData) {
           weekStartsOn: active().weekStartsOn,
           phases: [],
           milestones: [],
+          calendar: { ...DEFAULT_CALENDAR },
           updatedAt: nowISO(),
         })
         return id
@@ -136,6 +147,9 @@ export function createAppStore(initial: AppData) {
       },
       updateSettings(patch) {
         edit((s) => ({ ...s, ...patch }))
+      },
+      updateCalendar(patch) {
+        edit((s) => ({ ...s, calendar: { ...s.calendar, ...patch } }))
       },
 
       addPhase(range) {

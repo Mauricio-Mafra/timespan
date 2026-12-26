@@ -62,6 +62,19 @@ describe('loadData', () => {
     st.setItem(STORAGE_KEY, JSON.stringify(d))
     expect(loadData(st)).toEqual(d)
   })
+  it('loads stored schedules lacking calendar with the defaults', () => {
+    const d = data()
+    const raw = JSON.parse(JSON.stringify(d))
+    delete raw.schedules[d.activeId].calendar
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(raw))
+    expect(loadData(st)?.schedules[d.activeId]?.calendar).toEqual({
+      dayStyle: 'squares',
+      monthsPerRow: 4,
+      from: null,
+      until: null,
+    })
+  })
   it('migrates old data: the active schedule locale becomes the app locale', () => {
     const d = data()
     const { locale: _l, ...rest } = d

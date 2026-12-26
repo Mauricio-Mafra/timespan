@@ -23,6 +23,7 @@ const s: Schedule = {
     ph('r', '2026-09-15', '2026-09-25'),
   ],
   milestones: [{ id: 'm', name: 'm', date: '2026-09-12' }],
+  calendar: { dayStyle: 'squares', monthsPerRow: 4, from: null, until: null },
   updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
