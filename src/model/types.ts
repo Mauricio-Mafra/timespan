@@ -14,7 +14,6 @@ export interface Schedule {
   version: 1
   id: string
   title: string
-  weekStartsOn: 1 | 0 // 1 = Monday (default), 0 = Sunday
   phases: Phase[] // ordered as the user ordered them
   milestones: Milestone[]
   calendar: CalendarSettings

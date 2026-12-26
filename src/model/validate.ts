@@ -132,7 +132,6 @@ export function isSchedule(v: unknown): v is Schedule {
     v.version === 1 &&
     isStr(v.id) &&
     isStr(v.title) &&
-    (v.weekStartsOn === 0 || v.weekStartsOn === 1) &&
     isStr(v.updatedAt) &&
     Array.isArray(v.phases) &&
     v.phases.every(isPhase) &&
@@ -201,7 +200,6 @@ export function sanitizeSchedule(v: Schedule): Schedule {
     version: 1,
     id: v.id,
     title: v.title,
-    weekStartsOn: v.weekStartsOn,
     phases: v.phases.map(pickPhase),
     milestones: v.milestones.map(pickMilestone),
     calendar: sanitizeCalendar((v as { calendar?: unknown }).calendar),

@@ -73,11 +73,12 @@ export function shortMonthYear(year: number, month0: number, locale: Locale): st
 // date-fns' pt-BR abbreviation lacks the accent ("sab"), so it is spelled out.
 const PT_WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
-export function weekdayLabels(locale: Locale, weekStartsOn: 0 | 1): string[] {
+/** Weekday labels, Sunday first: weeks always start on Sunday. */
+export function weekdayLabels(locale: Locale): string[] {
   // 2026-09-06 is a Sunday.
   const out: string[] = []
   for (let i = 0; i < 7; i++) {
-    const day = new Date(2026, 8, 6 + ((i + weekStartsOn) % 7))
+    const day = new Date(2026, 8, 6 + i)
     out.push(
       locale === 'pt-BR'
         ? (PT_WEEKDAYS[day.getDay()] as string)

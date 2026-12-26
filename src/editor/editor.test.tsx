@@ -47,12 +47,10 @@ test('clicking a flag switches the whole UI language', async () => {
   expect(within(es).getByRole('button', { name: 'Français' })).toHaveAttribute('lang', 'fr')
 })
 
-test('the per-schedule Language select is gone; week start remains', () => {
+test('the per-schedule Language and Week start selects are gone', () => {
   render(<App />)
   expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeInTheDocument()
-  expect(screen.getByLabelText('Week starts on')).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('Week starts on'), { target: { value: '0' } })
-  expect(active().weekStartsOn).toBe(0)
+  expect(screen.queryByLabelText('Week starts on')).not.toBeInTheDocument()
 })
 
 test('create adds a schedule and activates it', async () => {

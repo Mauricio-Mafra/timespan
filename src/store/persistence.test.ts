@@ -62,6 +62,14 @@ describe('loadData', () => {
     st.setItem(STORAGE_KEY, JSON.stringify(d))
     expect(loadData(st)).toEqual(d)
   })
+  it('loads older data that still has weekStartsOn, dropping the field', () => {
+    const d = data()
+    const raw = JSON.parse(JSON.stringify(d))
+    raw.schedules[d.activeId].weekStartsOn = 1
+    const st = memoryStorage()
+    st.setItem(STORAGE_KEY, JSON.stringify(raw))
+    expect(loadData(st)?.schedules[d.activeId]).toEqual(d.schedules[d.activeId])
+  })
   it('loads stored schedules lacking calendar with the defaults', () => {
     const d = data()
     const raw = JSON.parse(JSON.stringify(d))

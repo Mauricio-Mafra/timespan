@@ -16,7 +16,6 @@ const s: Schedule = {
   version: 1,
   id: 's',
   title: 't',
-  weekStartsOn: 1,
   phases: [
     ph('p', '2026-09-10', '2026-09-20'),
     ph('q', '2026-10-05', '2026-10-05'),

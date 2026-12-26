@@ -29,14 +29,14 @@ describe('monthLabel', () => {
 })
 
 describe('weekdayLabels', () => {
-  it('pt-BR Monday-first', () => {
-    expect(weekdayLabels('pt-BR', 1)).toEqual(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'])
+  it('pt-BR Sunday-first', () => {
+    expect(weekdayLabels('pt-BR')).toEqual(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'])
   })
   it('en Sunday-first', () => {
-    expect(weekdayLabels('en', 0)[0]).toBe('Sun')
+    expect(weekdayLabels('en')[0]).toBe('Sun')
   })
   it('has no trailing dots (fr)', () => {
-    const l = weekdayLabels('fr', 1)
+    const l = weekdayLabels('fr')
     expect(l).toHaveLength(7)
     for (const x of l) expect(x.endsWith('.')).toBe(false)
   })

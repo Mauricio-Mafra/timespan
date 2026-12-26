@@ -24,7 +24,7 @@ export interface Actions {
   deleteSchedule(id: string): void
   setActive(id: string): void
   setLocale(locale: Locale): void
-  updateSettings(patch: Partial<Pick<Schedule, 'title' | 'weekStartsOn'>>): void
+  updateSettings(patch: Partial<Pick<Schedule, 'title'>>): void
   updateCalendar(patch: Partial<CalendarSettings>): void
   addPhase(range?: { start: ISODate; end: ISODate }): string
   updatePhase(id: string, patch: Partial<Omit<Phase, 'id' | 'tasks'>>): void
@@ -109,7 +109,6 @@ export function createAppStore(initial: AppData) {
           version: 1,
           id,
           title: '',
-          weekStartsOn: active().weekStartsOn,
           phases: [],
           milestones: [],
           calendar: { ...DEFAULT_CALENDAR },
