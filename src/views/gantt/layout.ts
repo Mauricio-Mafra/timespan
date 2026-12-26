@@ -1,5 +1,5 @@
 import { shortMonthYear } from '../../i18n/i18n'
-import { daysBetween, parseDay, toISODay } from '../../model/dates'
+import { addDaysISO, daysBetween, parseDay, toISODay } from '../../model/dates'
 import type { ISODate, Locale, Schedule } from '../../model/types'
 
 export interface GanttOptions {
@@ -19,10 +19,18 @@ export interface GanttRow {
   width: number
   y: number // top edge, measured from the top of the chart area
 }
-export interface GanttTick {
+export interface GanttMonth {
   x: number
+  width: number
   label: string
-  major: boolean // major = month start, minor = week start (label '')
+}
+export interface GanttWeek {
+  x: number
+  width: number // 7 * dayWidth
+  start: ISODate // the Sunday
+  inMonth: number // 1..5, restarts each month
+  index: number // 1-based count from the first week shown
+  monthStart: boolean // first week of its month
 }
 export interface GanttMilestone {
   id: string
@@ -32,7 +40,8 @@ export interface GanttMilestone {
 }
 export interface GanttLayout {
   rows: GanttRow[]
-  ticks: GanttTick[]
+  months: GanttMonth[]
+  weeks: GanttWeek[]
   milestones: GanttMilestone[]
   height: number
   dayWidth: number
@@ -41,6 +50,17 @@ export interface GanttLayout {
 }
 
 const DEFAULTS = { width: 1123, labelWidth: 260, rowHeight: 28, axisHeight: 48, extraMonths: 0 }
+
+/** Sunday on or before `d`. */
+function sundayOnOrBefore(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay())
+}
+
+/** Month (year, 0-based month) of the week starting on `sunday`: that of its Wednesday. */
+function weekMonth(sunday: Date): { year: number; month: number } {
+  const wed = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 3)
+  return { year: wed.getFullYear(), month: wed.getMonth() }
+}
 
 /** `s` must already be renderable (valid dates, end >= start). */
 export function computeGantt(
@@ -67,7 +87,8 @@ export function computeGantt(
   for (const m of s.milestones) dates.push(m.date)
   const empty: GanttLayout = {
     rows: [],
-    ticks: [],
+    months: [],
+    weeks: [],
     milestones: [],
     height: axisHeight,
     dayWidth: 0,
@@ -81,8 +102,17 @@ export function computeGantt(
   const last = parseDay(sorted[sorted.length - 1] as string)
   if (!first || !last) return empty
 
-  const rangeStart = toISODay(new Date(first.getFullYear(), first.getMonth(), 1))
-  const rangeEnd = toISODay(new Date(last.getFullYear(), last.getMonth() + 1 + extraMonths, 0))
+  // Whole weeks, each in the month of its Wednesday.
+  const firstWeek = weekMonth(sundayOnOrBefore(first))
+  const firstOfMonth = new Date(firstWeek.year, firstWeek.month, 1)
+  const firstWed = 1 + ((3 - firstOfMonth.getDay() + 7) % 7)
+  const rangeStart = toISODay(new Date(firstWeek.year, firstWeek.month, firstWed - 3))
+
+  const lastWeek = weekMonth(sundayOnOrBefore(last))
+  const endMonth = new Date(lastWeek.year, lastWeek.month + extraMonths, 1)
+  const monthEnd = new Date(endMonth.getFullYear(), endMonth.getMonth() + 1, 0)
+  const lastWed = monthEnd.getDate() - ((monthEnd.getDay() - 3 + 7) % 7)
+  const rangeEnd = toISODay(new Date(endMonth.getFullYear(), endMonth.getMonth(), lastWed + 3))
   const totalDays = daysBetween(rangeStart, rangeEnd) + 1
   const dayWidth = (width - labelWidth) / totalDays
   const xOf = (d: ISODate) => labelWidth + daysBetween(rangeStart, d) * dayWidth
@@ -113,20 +143,32 @@ export function computeGantt(
     for (const t of p.tasks) pushRow('task', t.id, p.id, t.name, p.color, t.start, t.end)
   }
 
-  const ticks: GanttTick[] = []
-  const cursor = new Date(first.getFullYear(), first.getMonth(), 1)
-  for (let i = 0; i < totalDays; i++) {
-    const x = labelWidth + i * dayWidth
-    if (cursor.getDate() === 1) {
-      ticks.push({
-        x,
-        label: shortMonthYear(cursor.getFullYear(), cursor.getMonth(), locale),
-        major: true,
-      })
-    } else if (cursor.getDay() === 0) {
-      ticks.push({ x, label: '', major: false })
+  const weeks: GanttWeek[] = []
+  const months: GanttMonth[] = []
+  let lastKey = ''
+  for (let i = 0; i < totalDays / 7; i++) {
+    const start = addDaysISO(rangeStart, i * 7)
+    const sunday = parseDay(start) as Date
+    const { year, month } = weekMonth(sunday)
+    const key = `${year}-${month}`
+    const monthStart = key !== lastKey
+    lastKey = key
+    const x = labelWidth + i * 7 * dayWidth
+    const prev = weeks[weeks.length - 1]
+    weeks.push({
+      x,
+      width: 7 * dayWidth,
+      start,
+      inMonth: monthStart || !prev ? 1 : prev.inMonth + 1,
+      index: i + 1,
+      monthStart,
+    })
+    if (monthStart) {
+      months.push({ x, width: 7 * dayWidth, label: shortMonthYear(year, month, locale) })
+    } else {
+      const m = months[months.length - 1]
+      if (m) m.width += 7 * dayWidth
     }
-    cursor.setDate(cursor.getDate() + 1)
   }
 
   const milestones = [...s.milestones]
@@ -135,7 +177,8 @@ export function computeGantt(
 
   return {
     rows,
-    ticks,
+    months,
+    weeks,
     milestones,
     height: axisHeight + rows.length * rowHeight,
     dayWidth,
