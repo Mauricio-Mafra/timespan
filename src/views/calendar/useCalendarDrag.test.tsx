@@ -205,6 +205,22 @@ describe('calendar drag', () => {
     expect(months()).toBe(before + 1)
   })
 
+  it('keeps adding months while the drag runs into the added month', () => {
+    const before = months()
+    down(tile('2026-11-17').querySelector('[data-phase-id="p"]') as Element)
+    moveTo('2026-11-25')
+    expect(months()).toBe(before + 1)
+    moveTo('2026-12-15')
+    expect(months()).toBe(before + 2)
+    moveTo('2027-01-10')
+    expect(months()).toBe(before + 3)
+    up('2027-01-10')
+    expect(phases().find((p) => p.id === 'p')).toMatchObject({
+      start: '2027-01-09',
+      end: '2027-01-13',
+    })
+  })
+
   it('hovering a phase shows resize arrows on the edges of its first and last day', () => {
     const stripe = (d: string) => tile(d).querySelector('[data-phase-id="p"]') as Element
     fireEvent.pointerMove(stripe('2026-11-17'), { ...mouse, buttons: 0 })

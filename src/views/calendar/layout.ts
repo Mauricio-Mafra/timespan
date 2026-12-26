@@ -32,7 +32,9 @@ export interface CalendarLayout {
 export function computeCalendar(
   s: Schedule,
   locale: Locale,
-  opts: { extraMonths?: number } = {},
+  // reach: a date the range must include (e.g. where a live drag has got to).
+  // extraMonths: empty months appended after the last month shown.
+  opts: { extraMonths?: number; reach?: ISODate } = {},
 ): CalendarLayout {
   const weekdays = weekdayLabels(locale, s.weekStartsOn)
   const dates: ISODate[] = []
@@ -45,7 +47,8 @@ export function computeCalendar(
 
   const sorted = [...dates].sort() // ISO strings sort chronologically
   const first = parseDay(sorted[0] as string)
-  const last = parseDay(sorted[sorted.length - 1] as string)
+  const lastISO = sorted[sorted.length - 1] as string
+  const last = parseDay(opts.reach && opts.reach > lastISO ? opts.reach : lastISO)
   if (!first || !last) return { weekdays, months: [], legend: [] }
 
   const colorsByDay = new Map<ISODate, string[]>()

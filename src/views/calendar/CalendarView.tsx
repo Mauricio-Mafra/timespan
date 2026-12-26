@@ -198,7 +198,11 @@ export default function CalendarView({
 }) {
   const uid = `cal${useId().replaceAll(':', '')}`
   const drag = useCalendarDrag(schedule, interactive)
-  const layout = computeCalendar(schedule, locale, { extraMonths: drag.dragging ? 1 : 0 })
+  const layout = computeCalendar(
+    schedule,
+    locale,
+    drag.dragging ? { extraMonths: 1, reach: drag.reach } : {},
+  )
   const hasTitle = schedule.title.trim() !== ''
   const top = hasTitle ? MARGIN + TITLE_BAND : MARGIN
 
