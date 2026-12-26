@@ -5,6 +5,7 @@ import type { Locale, Schedule } from '../../model/types'
 import { estimateWidth, truncateToWidth } from '../calendar/textMetrics'
 import { shade, tint } from '../shared/color'
 import { Diamond } from '../shared/Diamond'
+import { ResizeArrow } from '../shared/ResizeArrow'
 import { FONT, INK, MARGIN, NAVY, TITLE_BAND, W } from '../shared/theme'
 import { computeGantt } from './layout'
 import { placeMilestoneLabels } from './placeLabels'
@@ -66,6 +67,7 @@ export default function GanttView({
 
   const majors = g.ticks.filter((tk) => tk.major)
   const bottom = g.height
+  const hoverBar = drag.hoverRowId ? g.rows.find((r) => r.id === drag.hoverRowId) : undefined
   const ghost = drag.dragging && drag.proposal ? ghostOf(drag.target, drag.proposal) : null
 
   function ghostOf(
@@ -263,6 +265,12 @@ export default function GanttView({
             </g>
           )
         })}
+        {hoverBar && (
+          <>
+            <ResizeArrow cx={hoverBar.x} cy={hoverBar.y + ROW_H / 2} dir="start" />
+            <ResizeArrow cx={hoverBar.x + hoverBar.width} cy={hoverBar.y + ROW_H / 2} dir="end" />
+          </>
+        )}
         {ghost && <GhostMark ghost={ghost} />}
       </g>
     </svg>

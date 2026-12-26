@@ -96,6 +96,8 @@ export interface GanttDrag {
   /** One extra month is drawn once a moved drag reaches the last day. */
   extraMonths: number
   cursor?: string
+  /** Bar row under the pointer while no drag runs: the view marks its ends as draggable. */
+  hoverRowId?: string
   target: GanttTarget | null
   proposal: GanttProposal | null
   /** The view stores its latest layout here on every render. */
@@ -122,6 +124,7 @@ export function useGanttDrag(
 ): GanttDrag {
   const [active, setActive] = useState<Active | null>(null)
   const [hover, setHover] = useState<string | undefined>()
+  const [hoverRow, setHoverRow] = useState<string | undefined>()
   const ref = useRef<Active | null>(null)
   const layoutRef = useRef<DragLayout | null>(null)
   const scheduleRef = useRef(schedule)
@@ -194,6 +197,7 @@ export function useGanttDrag(
         const x = chartX(e, originX)
         const hit = x === null ? null : hitAt(e.target as Element, x)
         setHover(!hit ? undefined : hit.mode === 'move' ? 'grab' : 'ew-resize')
+        setHoverRow(hit && hit.target.kind !== 'milestone' ? hit.target.id : undefined)
         return
       }
       // The button was released outside our reach (e.g. alt-tab): treat as cancel.
@@ -216,6 +220,7 @@ export function useGanttDrag(
       const a = ref.current
       if (!a || !ok(e)) return
       setHover(undefined)
+      setHoverRow(undefined)
       set(null)
       // commit the day the ghost and label showed, not one recomputed on a rescaled axis
       const final = a.state
@@ -224,7 +229,9 @@ export function useGanttDrag(
       if (p) commit(scheduleRef.current, final, p)
     },
     onPointerLeave() {
-      if (!ref.current) setHover(undefined)
+      if (ref.current) return
+      setHover(undefined)
+      setHoverRow(undefined)
     },
     onPointerCancel() {
       set(null)
@@ -239,6 +246,7 @@ export function useGanttDrag(
     dragging: active?.moved ?? false,
     extraMonths: active?.extra ? 1 : 0,
     cursor: active ? CURSORS[active.state.mode] : hover,
+    hoverRowId: active ? undefined : hoverRow,
     target: active?.moved ? active.state.target : null,
     proposal,
     layoutRef,
