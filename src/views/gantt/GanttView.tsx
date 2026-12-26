@@ -14,14 +14,21 @@ import { useGanttDrag } from './useGanttDrag'
 const CHART_W = W - 2 * MARGIN
 const LABEL_W = 260
 const ROW_H = 32
-const AXIS_H = 36
+const MONTH_ROW_H = 28
+const WEEK_ROW_H = 20
+const AXIS_H = MONTH_ROW_H + WEEK_ROW_H
+const WEEK_SIZE = 11
 const LANE_LINE_H = 20
 const PAD = 8
 const INDENT = 16
 const MONTH_SIZE = 13
 const MILESTONE_SIZE = 11
 const TASK_INK = '#4A5A70'
-const STRIPE = '#F8FAFC'
+const WEEK_STRIPE = '#F1F5FA'
+const WEEK_ROW_BG = '#E4EBF5'
+const HEAD_MONTH_SEP = '#FFFFFF55'
+const HEAD_WEEK_SEP = '#C9D5E6'
+const HEAD_WEEK_SEP_MONTH = '#9FB3CF'
 const LANE_BG = '#F4F7FB'
 const WEEK_LINE = '#EEF2F7'
 const MONTH_LINE = '#DBE4F0'
@@ -65,7 +72,8 @@ export default function GanttView({
     ...p.tasks.map((tk) => formatRange(tk.start, tk.end, locale)),
   ])
 
-  const majors = g.ticks.filter((tk) => tk.major)
+  const projectWeeks = schedule.gantt.weekLabels === 'project'
+  const weekPrefix = t(locale, 'gantt.weekPrefix')
   const bottom = g.height
   const hoverBar = drag.hoverRowId ? g.rows.find((r) => r.id === drag.hoverRowId) : undefined
   const ghost = drag.dragging && drag.proposal ? ghostOf(drag.target, drag.proposal) : null
@@ -125,12 +133,13 @@ export default function GanttView({
         </text>
       )}
       <g transform={`translate(${MARGIN} ${top})`}>
-        <rect x={0} y={0} width={CHART_W} height={AXIS_H} fill={NAVY} />
+        <rect x={0} y={0} width={CHART_W} height={MONTH_ROW_H} fill={NAVY} />
+        <rect x={0} y={MONTH_ROW_H} width={CHART_W} height={WEEK_ROW_H} fill={WEEK_ROW_BG} />
         {laneH > 0 && <rect x={0} y={AXIS_H} width={CHART_W} height={laneH} fill={LANE_BG} />}
         <text
           data-label-header=""
           x={PAD}
-          y={AXIS_H / 2 + 4.5}
+          y={MONTH_ROW_H / 2 + 4.5}
           fontFamily={FONT}
           fontSize={13}
           fontWeight={700}
@@ -138,43 +147,107 @@ export default function GanttView({
         >
           {truncateToWidth(t(locale, 'gantt.labelHeader'), LABEL_W - 2 * PAD, 13, true)}
         </text>
-        {g.rows.map((r, i) =>
-          i % 2 === 0 ? (
+        {projectWeeks && (
+          <text
+            data-week-header=""
+            x={PAD}
+            y={MONTH_ROW_H + WEEK_ROW_H / 2 + 4}
+            fontFamily={FONT}
+            fontSize={WEEK_SIZE}
+            fontWeight={600}
+            fill={NAVY}
+          >
+            {truncateToWidth(t(locale, 'gantt.week'), LABEL_W - 2 * PAD, WEEK_SIZE, true)}
+          </text>
+        )}
+        {g.weeks.map((w) =>
+          w.index % 2 === 0 ? (
             <rect
-              key={`stripe-${r.kind}-${r.id}-${r.y}`}
-              x={0}
-              y={r.y}
-              width={CHART_W}
-              height={ROW_H}
-              fill={STRIPE}
+              key={`stripe-${w.start}`}
+              data-week-stripe=""
+              x={w.x}
+              y={AXIS_H}
+              width={w.width}
+              height={bottom - AXIS_H}
+              fill={WEEK_STRIPE}
             />
           ) : null,
         )}
-        {g.ticks.map((tk) => (
+        {g.weeks.map((w) => (
           <line
-            key={`grid-${tk.x}-${tk.major}`}
-            x1={tk.x}
-            x2={tk.x}
+            key={`grid-${w.start}`}
+            x1={w.x}
+            x2={w.x}
             y1={AXIS_H}
             y2={bottom}
-            stroke={tk.major ? MONTH_LINE : WEEK_LINE}
-            strokeWidth={1}
+            stroke={w.monthStart ? MONTH_LINE : WEEK_LINE}
+            strokeWidth={w.monthStart ? 1.5 : 1}
           />
         ))}
-        {majors.map((tk, i) => {
-          const next = majors[i + 1]?.x ?? CHART_W
-          return (
+        {g.weeks.map((w) =>
+          w.monthStart ? null : (
+            <line
+              key={`wsep-${w.start}`}
+              x1={w.x}
+              x2={w.x}
+              y1={MONTH_ROW_H}
+              y2={AXIS_H}
+              stroke={HEAD_WEEK_SEP}
+            />
+          ),
+        )}
+        {g.months.map((m, i) => (
+          <g key={`month-${m.x}`}>
+            {i > 0 && (
+              <line
+                x1={m.x}
+                x2={m.x}
+                y1={0}
+                y2={MONTH_ROW_H}
+                stroke={HEAD_MONTH_SEP}
+                strokeWidth={1}
+              />
+            )}
+            {i > 0 && (
+              <line
+                x1={m.x}
+                x2={m.x}
+                y1={MONTH_ROW_H}
+                y2={AXIS_H}
+                stroke={HEAD_WEEK_SEP_MONTH}
+                strokeWidth={1}
+              />
+            )}
             <text
-              key={`month-${tk.x}`}
               data-month-label=""
-              x={tk.x + 4}
-              y={AXIS_H / 2 + 4.5}
+              x={m.x + m.width / 2}
+              y={MONTH_ROW_H / 2 + 4.5}
+              textAnchor="middle"
               fontFamily={FONT}
               fontSize={MONTH_SIZE}
               fontWeight={700}
               fill="#FFFFFF"
             >
-              {truncateToWidth(tk.label, next - tk.x - 8, MONTH_SIZE, true)}
+              {truncateToWidth(m.label, m.width - 8, MONTH_SIZE, true)}
+            </text>
+          </g>
+        ))}
+        {g.weeks.map((w) => {
+          const label = projectWeeks ? `${w.index}` : `${weekPrefix}${w.inMonth}`
+          if (estimateWidth(label, WEEK_SIZE, true) + 4 > w.width) return null
+          return (
+            <text
+              key={`wlabel-${w.start}`}
+              data-week-label=""
+              x={w.x + w.width / 2}
+              y={MONTH_ROW_H + WEEK_ROW_H / 2 + 4}
+              textAnchor="middle"
+              fontFamily={FONT}
+              fontSize={WEEK_SIZE}
+              fontWeight={600}
+              fill={NAVY}
+            >
+              {label}
             </text>
           )
         })}
