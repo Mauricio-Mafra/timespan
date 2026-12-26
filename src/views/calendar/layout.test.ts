@@ -22,12 +22,7 @@ describe('computeCalendar', () => {
       'Dezembro 2026',
     ])
     expect(l.weekdays).toHaveLength(7)
-    expect(l.weekdays[0]).toBe('Seg')
-  })
-
-  it('Monday-first week 1 of September', () => {
-    const w1 = l.months[0]?.weeks[0]?.map((d) => d?.day ?? null)
-    expect(w1).toEqual([null, 1, 2, 3, 4, 5, 6])
+    expect(l.weekdays[0]).toBe('Dom')
   })
 
   it('every week has 7 slots', () => {
@@ -45,8 +40,8 @@ describe('computeCalendar', () => {
     expect(findDay(l, '2026-09-13')?.phaseColors).toEqual([])
   })
 
-  it('weekStartsOn 0 puts Sep 1 on Tuesday', () => {
-    const l0 = computeCalendar({ ...s, weekStartsOn: 0 }, 'pt-BR')
+  it('weeks start on Sunday: Sep 1 2026 (a Tuesday) is the third slot', () => {
+    const l0 = computeCalendar(s, 'pt-BR')
     const w1 = l0.months[0]?.weeks[0]?.map((d) => d?.day ?? null)
     expect(w1).toEqual([null, null, 1, 2, 3, 4, 5])
     expect(l0.weekdays[0]).toBe('Dom')

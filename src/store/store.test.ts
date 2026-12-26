@@ -187,8 +187,8 @@ describe('schedules', () => {
   })
   it('updateSettings patches the active schedule', () => {
     const store = fresh()
-    store.getState().updateSettings({ title: 'T', weekStartsOn: 0 })
-    expect(selectActive(store.getState())).toMatchObject({ title: 'T', weekStartsOn: 0 })
+    store.getState().updateSettings({ title: 'T' })
+    expect(selectActive(store.getState())).toMatchObject({ title: 'T' })
   })
   it('setLocale changes the app language, not the schedules', () => {
     const store = fresh()

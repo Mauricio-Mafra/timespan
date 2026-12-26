@@ -83,7 +83,6 @@ export default function ScheduleSettings() {
   const id = useId()
   const title = useStore((s) => selectActive(s).title)
   const locale = useStore(selectLocale)
-  const weekStartsOn = useStore((s) => selectActive(s).weekStartsOn)
   const updateSettings = useStore((s) => s.updateSettings)
   const calendar = useStore((s) => selectActive(s).calendar)
   const updateCalendar = useStore((s) => s.updateCalendar)
@@ -122,19 +121,6 @@ export default function ScheduleSettings() {
           value={title}
           onChange={(e) => updateSettings({ title: e.target.value })}
         />
-      </div>
-      <div className="field-row">
-        <div className="field">
-          <label htmlFor={`${id}-week`}>{t(locale, 'settings.weekStart')}</label>
-          <select
-            id={`${id}-week`}
-            value={weekStartsOn}
-            onChange={(e) => updateSettings({ weekStartsOn: e.target.value === '0' ? 0 : 1 })}
-          >
-            <option value={1}>{t(locale, 'settings.monday')}</option>
-            <option value={0}>{t(locale, 'settings.sunday')}</option>
-          </select>
-        </div>
       </div>
       <fieldset className="settings-group">
         <legend>{t(locale, 'settings.calendar')}</legend>

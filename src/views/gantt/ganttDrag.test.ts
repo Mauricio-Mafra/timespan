@@ -13,7 +13,6 @@ const schedule: Schedule = {
   version: 1,
   id: 's',
   title: 'T',
-  weekStartsOn: 1,
   phases: [
     {
       id: 'p',
