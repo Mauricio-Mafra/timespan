@@ -72,6 +72,11 @@ const phases = () => active().phases
 const omit = () => container.querySelectorAll('[data-export="omit"]:not([data-hit])').length
 const ghostLabel = () => container.querySelector('[data-ghost-label]')?.textContent
 const months = () => container.querySelectorAll('[data-month-label]').length
+const arrowsAt = () =>
+  [...container.querySelectorAll('[data-resize-arrow]')].map((g) => [
+    g.getAttribute('data-resize-arrow'),
+    Number(g.querySelector('circle')?.getAttribute('cx')),
+  ])
 
 beforeEach(() => {
   Object.defineProperty(SVGSVGElement.prototype, 'getScreenCTM', {
@@ -320,6 +325,34 @@ describe('gantt drag', () => {
     expect(commits).toBe(after)
     moveTo(dayX('2026-11-09'))
     expect(commits).toBe(after + 1)
+  })
+
+  it('hovering a bar shows resize arrows at both of its ends', () => {
+    const b = bar('t')
+    fireEvent.pointerMove(b, { ...mouse, buttons: 0, clientX: edgeX('t', 'start') + 5, clientY: 0 })
+    const arrows = arrowsAt()
+    const x = Number(b.getAttribute('x'))
+    const w = Number(b.getAttribute('width'))
+    expect(arrows).toEqual([
+      ['start', x],
+      ['end', x + w],
+    ])
+    for (const el of container.querySelectorAll('[data-resize-arrow]'))
+      expect(el.getAttribute('data-export')).toBe('omit')
+    fireEvent.pointerLeave(svg)
+    expect(arrowsAt()).toEqual([])
+  })
+
+  it('no resize arrows on a milestone hover or while dragging', () => {
+    const line = container.querySelector('[data-milestone-id="m"] line') as Element
+    fireEvent.pointerMove(line, { ...mouse, buttons: 0, clientX: dayX('2026-11-20'), clientY: 0 })
+    expect(arrowsAt()).toEqual([])
+    const b = bar('b')
+    fireEvent.pointerMove(b, { ...mouse, buttons: 0, clientX: dayX('2026-11-20'), clientY: 0 })
+    expect(arrowsAt()).toHaveLength(2)
+    down(b, dayX('2026-11-20'))
+    moveTo(dayX('2026-11-22'))
+    expect(arrowsAt()).toEqual([])
   })
 
   it('does nothing when not interactive', () => {

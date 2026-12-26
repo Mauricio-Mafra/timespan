@@ -52,6 +52,15 @@ function up(date: string | null) {
 const phases = () => selectActive(appStore.getState()).phases
 const omit = () => container.querySelectorAll('[data-export="omit"]').length
 const months = () => container.querySelectorAll('[data-month-header]').length
+const arrows = () =>
+  [...container.querySelectorAll('[data-resize-arrow]')].map((g) => {
+    const c = g.querySelector('circle')
+    return [
+      g.getAttribute('data-resize-arrow'),
+      Number(c?.getAttribute('cx')),
+      Number(c?.getAttribute('cy')),
+    ]
+  })
 
 beforeEach(() => {
   // jsdom does not implement elementFromPoint; give spyOn something to wrap.
@@ -194,6 +203,37 @@ describe('calendar drag', () => {
     expect(months()).toBe(before + 1)
     moveTo('2026-11-10')
     expect(months()).toBe(before + 1)
+  })
+
+  it('hovering a phase shows resize arrows on the edges of its first and last day', () => {
+    const stripe = (d: string) => tile(d).querySelector('[data-phase-id="p"]') as Element
+    fireEvent.pointerMove(stripe('2026-11-17'), { ...mouse, buttons: 0 })
+    const first = stripe('2026-11-16')
+    const last = stripe('2026-11-20')
+    expect(arrows()).toEqual([
+      ['start', Number(first.getAttribute('x')), Number(first.getAttribute('y')) + 15],
+      [
+        'end',
+        Number(last.getAttribute('x')) + Number(last.getAttribute('width')),
+        Number(last.getAttribute('y')) + 15,
+      ],
+    ])
+    for (const el of container.querySelectorAll('[data-resize-arrow]'))
+      expect(el.getAttribute('data-export')).toBe('omit')
+    fireEvent.pointerMove(tile('2026-11-10'), { ...mouse, buttons: 0 })
+    expect(arrows()).toEqual([])
+    fireEvent.pointerMove(stripe('2026-11-17'), { ...mouse, buttons: 0 })
+    fireEvent.pointerLeave(svg)
+    expect(arrows()).toEqual([])
+  })
+
+  it('resize arrows hide while dragging', () => {
+    const s = tile('2026-11-17').querySelector('[data-phase-id="p"]') as Element
+    fireEvent.pointerMove(s, { ...mouse, buttons: 0 })
+    expect(arrows()).toHaveLength(2)
+    down(s)
+    moveTo('2026-11-18')
+    expect(arrows()).toEqual([])
   })
 
   it('a move with no buttons pressed cancels (lost pointerup)', () => {
